@@ -1,0 +1,678 @@
+{
+  "workflow": "pa_cem (polygon-scale lag)",
+  "approach": "Within-territory Coarsened Exact Matching (CEM) on the PA-placement covariates, followed by doubly-robust g-computation. Protected grid cells are exact-matched to unprotected cells in the SAME territory (ISO_TER1) and geomorphic class (Class.x), with the continuous placement covariates coarsened into bins; this absorbs all time-constant territory confounding incl. the policy environment. On the matched sample we fit a CEM-weighted quasibinomial GLM of cbind(npixels_loss, npixels_stable) on PA * cutting_restrict2 + loss covariates + lagged loss, and read off the PA ATT (overall and within each cutting stratum) via marginaleffects. Inference is a territory cluster bootstrap: ISO_TER1 is resampled with replacement and CEM and the outcome model are refit inside every replicate. Estimated per epoch and pooled with an epoch fixed effect.",
+  "unit_of_analysis": "grid (Type_MRG_PA_Grid); lagged loss measured at Type_MRG_PA",
+  "treatment": "PA",
+  "estimand": "ATT — doubly-robust (within-territory CEM design + g-computation outcome model), per epoch",
+  "outcome_scale": "percentage-point change in loss proportion per 5-yr epoch (difference scale, headline); risk ratio (log-ratio scale, secondary)",
+  "inference": {
+    "method": "territory cluster bootstrap (resample ISO_TER1 with replacement; CEM and the outcome model refit inside every replicate)",
+    "n_boot_requested": 1000,
+    "n_boot_succeeded": 1000,
+    "replicate_seconds": 10.31726408,
+    "wall_minutes": 55.63431243,
+    "ci_type": "percentile",
+    "ci_level": 0.95,
+    "cluster_unit": "ISO_TER1",
+    "n_clusters": 114,
+    "note": "Headline intervals come from this bootstrap, not from cluster-robust sandwich SEs. Sandwich SEs are unreliable here: the quasibinomial outcome is heavily overdispersed, there are only ~114 clusters, and — specific to this design — the sandwich estimator conditions on the MATCHED SAMPLE as if it were fixed, ignoring design-stage uncertainty entirely. The bootstrap resamples territories and refits CEM inside each replicate, so matching uncertainty is propagated. Closed-form values are retained in `se_comparison` for reference only. A territory drawn more than once receives distinct cluster ids, and those ids (not ISO_TER1) enter the CEM formula, so each draw is matched within itself."
+  },
+  "overall_pa_effect": {
+    "estimate": 0.00735269,
+    "se": 0.01691372,
+    "ci_low": -0.02472297,
+    "ci_high": 0.04117143,
+    "p_value": 0.504
+  },
+  "pa_effect_by_cutting": {
+    "no_restriction": {
+      "estimate": 0.00116471,
+      "se": 0.0182874,
+      "ci_low": -0.02896787,
+      "ci_high": 0.04509524,
+      "p_value": 0.646
+    },
+    "with_restriction": {
+      "estimate": 0.01519702,
+      "se": 0.02638597,
+      "ci_low": -0.04149926,
+      "ci_high": 0.06318853,
+      "p_value": 0.576
+    },
+    "interaction_diff": {
+      "estimate": 0.01403231,
+      "se": 0.02719687,
+      "ci_low": -0.05571598,
+      "ci_high": 0.05647763,
+      "p_value": 0.844
+    }
+  },
+  "pa_effect_log_ratio": {
+    "overall": {
+      "statistic": "ln_pa_overall",
+      "estimate": 0.05491311,
+      "se": 0.12114447,
+      "ci_low": -0.22239502,
+      "ci_high": 0.2660117,
+      "p_value": 0.504,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0
+    },
+    "no_restriction": {
+      "statistic": "ln_pa_s0",
+      "estimate": 0.01019288,
+      "se": 0.17212026,
+      "ci_low": -0.39084331,
+      "ci_high": 0.30472149,
+      "p_value": 0.646,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0
+    },
+    "with_restriction": {
+      "statistic": "ln_pa_s1",
+      "estimate": 0.09573811,
+      "se": 0.15978489,
+      "ci_low": -0.23976106,
+      "ci_high": 0.36889935,
+      "p_value": 0.576,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0
+    },
+    "ratio_of_risk_ratios": {
+      "statistic": "ln_pa_inter",
+      "estimate": 0.08554523,
+      "se": 0.19317243,
+      "ci_low": -0.35871699,
+      "ci_high": 0.38661787,
+      "p_value": 0.85,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0
+    },
+    "interpretation_note": "Log-ratio results are ln(mean(p1)/mean(p0)) (lnratioavg); exponentiate to read as a risk ratio with NULL = 1. The 'ratio_of_risk_ratios' entry is the interaction on this scale: exp(estimate) is the ratio of the PA risk-ratio WITH the policy to the PA risk-ratio WITHOUT it. Below 1 means protection is proportionally MORE effective where the policy applies. It is NOT a percentage change in loss. Because lnratioavg reweights toward low-baseline cells it is not a monotone transform of the difference-scale ATT, so the two scales can disagree; the difference scale is the headline."
+  },
+  "bootstrap_effects": {
+    "pa_overall": {
+      "statistic": "pa_overall",
+      "estimate": 0.00735269,
+      "se": 0.01691372,
+      "ci_low": -0.02472297,
+      "ci_high": 0.04117143,
+      "p_value": 0.504,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0
+    },
+    "pa_s0": {
+      "statistic": "pa_s0",
+      "estimate": 0.00116471,
+      "se": 0.0182874,
+      "ci_low": -0.02896787,
+      "ci_high": 0.04509524,
+      "p_value": 0.646,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0
+    },
+    "pa_s1": {
+      "statistic": "pa_s1",
+      "estimate": 0.01519702,
+      "se": 0.02638597,
+      "ci_low": -0.04149926,
+      "ci_high": 0.06318853,
+      "p_value": 0.576,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0
+    },
+    "pa_inter": {
+      "statistic": "pa_inter",
+      "estimate": 0.01403231,
+      "se": 0.02719687,
+      "ci_low": -0.05571598,
+      "ci_high": 0.05647763,
+      "p_value": 0.844,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0
+    },
+    "ep_2001": {
+      "statistic": "ep_2001",
+      "estimate": -0.0057428,
+      "se": 0.15860081,
+      "ci_low": -0.02259764,
+      "ci_high": 0.03622018,
+      "p_value": 0.932,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0
+    },
+    "ep_2006": {
+      "statistic": "ep_2006",
+      "estimate": 0.06007079,
+      "se": 0.04565263,
+      "ci_low": -0.0145445,
+      "ci_high": 0.14541651,
+      "p_value": 0.276,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0
+    },
+    "ep_2011": {
+      "statistic": "ep_2011",
+      "estimate": 0.00811579,
+      "se": 0.02665554,
+      "ci_low": -0.04393609,
+      "ci_high": 0.0598708,
+      "p_value": 0.75,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0
+    },
+    "ep_2016": {
+      "statistic": "ep_2016",
+      "estimate": -0.04549975,
+      "se": 0.03527764,
+      "ci_low": -0.10448963,
+      "ci_high": 0.03328115,
+      "p_value": 0.332,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0
+    },
+    "ln_pa_overall": {
+      "statistic": "ln_pa_overall",
+      "estimate": 0.05491311,
+      "se": 0.12114447,
+      "ci_low": -0.22239502,
+      "ci_high": 0.2660117,
+      "p_value": 0.504,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0
+    },
+    "ln_pa_s0": {
+      "statistic": "ln_pa_s0",
+      "estimate": 0.01019288,
+      "se": 0.17212026,
+      "ci_low": -0.39084331,
+      "ci_high": 0.30472149,
+      "p_value": 0.646,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0
+    },
+    "ln_pa_s1": {
+      "statistic": "ln_pa_s1",
+      "estimate": 0.09573811,
+      "se": 0.15978489,
+      "ci_low": -0.23976106,
+      "ci_high": 0.36889935,
+      "p_value": 0.576,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0
+    },
+    "ln_pa_inter": {
+      "statistic": "ln_pa_inter",
+      "estimate": 0.08554523,
+      "se": 0.19317243,
+      "ci_low": -0.35871699,
+      "ci_high": 0.38661787,
+      "p_value": 0.85,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0
+    },
+    "ln_ep_2001": {
+      "statistic": "ln_ep_2001",
+      "estimate": -0.08444092,
+      "se": 2.70719206,
+      "ci_low": -0.36933083,
+      "ci_high": 0.54079079,
+      "p_value": 0.932,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0.006
+    },
+    "ln_ep_2006": {
+      "statistic": "ln_ep_2006",
+      "estimate": 0.64933931,
+      "se": 0.37131961,
+      "ci_low": -0.2252124,
+      "ci_high": 1.01792857,
+      "p_value": 0.276,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0
+    },
+    "ln_ep_2011": {
+      "statistic": "ln_ep_2011",
+      "estimate": 0.05963715,
+      "se": 0.18661101,
+      "ci_low": -0.33285712,
+      "ci_high": 0.34542388,
+      "p_value": 0.75,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0
+    },
+    "ln_ep_2016": {
+      "statistic": "ln_ep_2016",
+      "estimate": -0.17644656,
+      "se": 0.12762481,
+      "ci_low": -0.36381683,
+      "ci_high": 0.13573819,
+      "p_value": 0.332,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0
+    },
+    "mh_s0": {
+      "statistic": "mh_s0",
+      "estimate": -0.00033583,
+      "se": 0.02341174,
+      "ci_low": -0.04922295,
+      "ci_high": 0.04628624,
+      "p_value": 0.738,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0
+    },
+    "mh_s1": {
+      "statistic": "mh_s1",
+      "estimate": 0.02829157,
+      "se": 0.02362787,
+      "ci_low": -0.0205321,
+      "ci_high": 0.07136152,
+      "p_value": 0.254,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0
+    },
+    "mh_inter": {
+      "statistic": "mh_inter",
+      "estimate": 0.02862741,
+      "se": 0.03042972,
+      "ci_low": -0.03346689,
+      "ci_high": 0.08679216,
+      "p_value": 0.52,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0
+    },
+    "ln_mh_inter": {
+      "statistic": "ln_mh_inter",
+      "estimate": 0.20556983,
+      "se": 0.22159443,
+      "ci_low": -0.2760802,
+      "ci_high": 0.65541649,
+      "p_value": 0.514,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0
+    },
+    "mhep_s0_2001": {
+      "statistic": "mhep_s0_2001",
+      "estimate": -0.0069842,
+      "se": 0.17670695,
+      "ci_low": -0.03089526,
+      "ci_high": 0.05338662,
+      "p_value": 1,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0
+    },
+    "mhep_s0_2006": {
+      "statistic": "mhep_s0_2006",
+      "estimate": 0.07852033,
+      "se": 0.06409188,
+      "ci_low": -0.02607593,
+      "ci_high": 0.19635912,
+      "p_value": 0.35,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0
+    },
+    "mhep_s0_2011": {
+      "statistic": "mhep_s0_2011",
+      "estimate": -0.01868743,
+      "se": 0.04145348,
+      "ci_low": -0.11305639,
+      "ci_high": 0.05451152,
+      "p_value": 0.67,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0
+    },
+    "mhep_s0_2016": {
+      "statistic": "mhep_s0_2016",
+      "estimate": -0.0771214,
+      "se": 0.05610131,
+      "ci_low": -0.18029136,
+      "ci_high": 0.03991456,
+      "p_value": 0.252,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0
+    },
+    "mhep_s1_2001": {
+      "statistic": "mhep_s1_2001",
+      "estimate": 0.00875802,
+      "se": 0.04169959,
+      "ci_low": -0.00687997,
+      "ci_high": 0.06836037,
+      "p_value": 0.41,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0
+    },
+    "mhep_s1_2006": {
+      "statistic": "mhep_s1_2006",
+      "estimate": 0.0234526,
+      "se": 0.01533957,
+      "ci_low": 0.00004705,
+      "ci_high": 0.05766739,
+      "p_value": 0.05,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0
+    },
+    "mhep_s1_2011": {
+      "statistic": "mhep_s1_2011",
+      "estimate": 0.0594483,
+      "se": 0.03337725,
+      "ci_low": -0.01530588,
+      "ci_high": 0.11243601,
+      "p_value": 0.152,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0
+    },
+    "mhep_s1_2016": {
+      "statistic": "mhep_s1_2016",
+      "estimate": 0.00153991,
+      "se": 0.04428424,
+      "ci_low": -0.08120804,
+      "ci_high": 0.09629779,
+      "p_value": 0.866,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0
+    },
+    "ln_mhep_s0_2001": {
+      "statistic": "ln_mhep_s0_2001",
+      "estimate": -0.08555693,
+      "se": 2.81183376,
+      "ci_low": -0.4256426,
+      "ci_high": 0.59847967,
+      "p_value": 1,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0.006
+    },
+    "ln_mhep_s0_2006": {
+      "statistic": "ln_mhep_s0_2006",
+      "estimate": 0.6758319,
+      "se": 0.98404658,
+      "ci_low": -0.3767962,
+      "ci_high": 1.09054988,
+      "p_value": 0.35,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0
+    },
+    "ln_mhep_s0_2011": {
+      "statistic": "ln_mhep_s0_2011",
+      "estimate": -0.1344374,
+      "se": 0.27689137,
+      "ci_low": -0.74424009,
+      "ci_high": 0.32245647,
+      "p_value": 0.67,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0
+    },
+    "ln_mhep_s0_2016": {
+      "statistic": "ln_mhep_s0_2016",
+      "estimate": -0.34042896,
+      "se": 0.21203982,
+      "ci_low": -0.60549107,
+      "ci_high": 0.22692097,
+      "p_value": 0.252,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0
+    },
+    "ln_mhep_s1_2001": {
+      "statistic": "ln_mhep_s1_2001",
+      "estimate": 0.39882425,
+      "se": 3.00111029,
+      "ci_low": -0.70844974,
+      "ci_high": 1.78030263,
+      "p_value": 0.41,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0.004
+    },
+    "ln_mhep_s1_2006": {
+      "statistic": "ln_mhep_s1_2006",
+      "estimate": 0.50549137,
+      "se": 0.21879524,
+      "ci_low": 0.0013872,
+      "ci_high": 0.83431632,
+      "p_value": 0.05,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0
+    },
+    "ln_mhep_s1_2011": {
+      "statistic": "ln_mhep_s1_2011",
+      "estimate": 0.42094619,
+      "se": 0.21381918,
+      "ci_low": -0.12285417,
+      "ci_high": 0.66424551,
+      "p_value": 0.152,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0
+    },
+    "ln_mhep_s1_2016": {
+      "statistic": "ln_mhep_s1_2016",
+      "estimate": 0.00498266,
+      "se": 0.14529026,
+      "ci_low": -0.25855776,
+      "ci_high": 0.30719232,
+      "p_value": 0.866,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0
+    }
+  },
+  "se_comparison": [
+    {
+      "statistic": "pa_overall",
+      "se_clusterrobust": 0.01647572,
+      "se_bootstrap": 0.01691372,
+      "se_bootstrap_robust": 0.01603467,
+      "inflation": 1.02658449,
+      "sd_outlier_driven": false
+    },
+    {
+      "statistic": "pa_s0",
+      "se_clusterrobust": 0.01621545,
+      "se_bootstrap": 0.0182874,
+      "se_bootstrap_robust": 0.01718575,
+      "inflation": 1.1277762,
+      "sd_outlier_driven": false
+    },
+    {
+      "statistic": "pa_s1",
+      "se_clusterrobust": 0.02492214,
+      "se_bootstrap": 0.02638597,
+      "se_bootstrap_robust": 0.02385828,
+      "inflation": 1.05873596,
+      "sd_outlier_driven": false
+    },
+    {
+      "statistic": "pa_inter",
+      "se_clusterrobust": 0.0246211,
+      "se_bootstrap": 0.02719687,
+      "se_bootstrap_robust": 0.02492016,
+      "inflation": 1.10461623,
+      "sd_outlier_driven": false
+    },
+    {
+      "statistic": "mh_inter",
+      "se_clusterrobust": 0.02315631,
+      "se_bootstrap": 0.03042972,
+      "se_bootstrap_robust": 0.02947856,
+      "inflation": 1.31410071,
+      "sd_outlier_driven": false
+    },
+    {
+      "statistic": "ep_2001",
+      "se_clusterrobust": 0.01024618,
+      "se_bootstrap": 0.15860081,
+      "se_bootstrap_robust": 0.0137158,
+      "inflation": 15.47901609,
+      "sd_outlier_driven": true
+    },
+    {
+      "statistic": "ep_2006",
+      "se_clusterrobust": 0.02382255,
+      "se_bootstrap": 0.04565263,
+      "se_bootstrap_robust": 0.05710856,
+      "inflation": 1.91636222,
+      "sd_outlier_driven": false
+    },
+    {
+      "statistic": "ep_2011",
+      "se_clusterrobust": 0.02429949,
+      "se_bootstrap": 0.02665554,
+      "se_bootstrap_robust": 0.02584546,
+      "inflation": 1.09695889,
+      "sd_outlier_driven": false
+    },
+    {
+      "statistic": "ep_2016",
+      "se_clusterrobust": 0.02554976,
+      "se_bootstrap": 0.03527764,
+      "se_bootstrap_robust": 0.03336394,
+      "inflation": 1.3807426,
+      "sd_outlier_driven": false
+    }
+  ],
+  "effect_interpretation": "Averaged across 2001-2016, protected-area status changes the mangrove loss proportion by +0.0074 pp per epoch (95% bootstrap CI [-0.0247, +0.0412]); i.e. protection is associated with MORE loss (unexpected positive sign). Within territories WITHOUT cutting restrictions the PA effect is +0.0012 pp; within territories WITH cutting restrictions it is +0.0152 pp. The interaction contrast (with - no) is +0.0140 pp (95% CI [-0.0557, +0.0565], p = 0.844): the loss-reducing effect of protection is SMALLER (less negative) where cutting restrictions also apply. On the log-ratio scale the ratio of risk-ratios is 1.089 (null = 1), i.e. protection is proportionally LESS effective where restrictions apply.",
+  "by_epoch": [
+    {
+      "epoch": 2001,
+      "estimate": -0.0057428,
+      "se": 0.15860081,
+      "ci_low": -0.02259764,
+      "ci_high": 0.03622018,
+      "p_value": 0.932,
+      "n_boot_used": 1000,
+      "se_clusterrobust": 0.01024618,
+      "ratio": 0.91902595,
+      "ratio_ci_low": 0.6911967,
+      "ratio_ci_high": 1.7173644,
+      "ratio_ci_note": null,
+      "smd_before": 0.17444393,
+      "smd_after": 0.06967328,
+      "n_treated_matched": 28381,
+      "n_pa_matched": 2752
+    },
+    {
+      "epoch": 2006,
+      "estimate": 0.06007079,
+      "se": 0.04565263,
+      "ci_low": -0.0145445,
+      "ci_high": 0.14541651,
+      "p_value": 0.276,
+      "n_boot_used": 1000,
+      "se_clusterrobust": 0.02382255,
+      "ratio": 1.91427567,
+      "ratio_ci_low": 0.79834663,
+      "ratio_ci_high": 2.76745624,
+      "ratio_ci_note": null,
+      "smd_before": 0.18922228,
+      "smd_after": 0.07760719,
+      "n_treated_matched": 28588,
+      "n_pa_matched": 2736
+    },
+    {
+      "epoch": 2011,
+      "estimate": 0.00811579,
+      "se": 0.02665554,
+      "ci_low": -0.04393609,
+      "ci_high": 0.0598708,
+      "p_value": 0.75,
+      "n_boot_used": 1000,
+      "se_clusterrobust": 0.02429949,
+      "ratio": 1.06145133,
+      "ratio_ci_low": 0.71687261,
+      "ratio_ci_high": 1.41258856,
+      "ratio_ci_note": null,
+      "smd_before": 0.19975116,
+      "smd_after": 0.08504777,
+      "n_treated_matched": 28406,
+      "n_pa_matched": 2717
+    },
+    {
+      "epoch": 2016,
+      "estimate": -0.04549975,
+      "se": 0.03527764,
+      "ci_low": -0.10448963,
+      "ci_high": 0.03328115,
+      "p_value": 0.332,
+      "n_boot_used": 1000,
+      "se_clusterrobust": 0.02554976,
+      "ratio": 0.83824357,
+      "ratio_ci_low": 0.69501849,
+      "ratio_ci_high": 1.14538198,
+      "ratio_ci_note": null,
+      "smd_before": 0.20046694,
+      "smd_after": 0.08478505,
+      "n_treated_matched": 27843,
+      "n_pa_matched": 2695
+    }
+  ],
+  "secondary_pa_x_cutting_medium_high": {
+    "interaction_diff": {
+      "estimate": 0.02862741,
+      "se": 0.03042972,
+      "ci_low": -0.03346689,
+      "ci_high": 0.08679216,
+      "p_value": 0.52
+    },
+    "ratio_of_risk_ratios": {
+      "statistic": "ln_mh_inter",
+      "estimate": 0.20556983,
+      "se": 0.22159443,
+      "ci_low": -0.2760802,
+      "ci_high": 0.65541649,
+      "p_value": 0.514,
+      "n_boot_used": 1000,
+      "ci_note": null,
+      "frac_degenerate": 0
+    }
+  },
+  "n_units": 257501,
+  "n_treated": 113218,
+  "n_pa_matched": 2789,
+  "n_pa_available": 2872,
+  "n_pa_matched_by_epoch": {
+    "2001": 2752,
+    "2006": 2736,
+    "2011": 2717,
+    "2016": 2695
+  },
+  "matching_summary": "Within-territory Coarsened Exact Matching (MatchIt method='cem', estimand=ATT). Exact-matched on territory and Class.x (geomorphic typology); the continuous PA-placement covariates (log10_citydist, log10Area_1996_km2) were coarsened into 3 bins each (cutpoints derived from the placement covariate list, so a cutpoint cannot silently name a variable that is not in the CEM formula). Because CEM ignores the `exact=` argument, the territory id and Class.x were entered as factor coarsening variables (CEM exact-matches factors), which guarantees every protected cell is compared only to unprotected cells in the SAME territory (verified: no matched stratum spans >1 territory). Cells are additionally exact-matched on prior_loss_cat, a 3-level factor (none, low, high) for how much loss the cell's TYPOLOGY POLYGON (Type_MRG_PA) sustained in the prior epoch (none = zero prior loss; the positive values are split at their median into low and high), so a protected cell is compared to unprotected cells whose polygon had a comparable amount of prior loss. The lag is measured at the polygon rather than the grid cell: at the grid scale the lag is 91.1% exact zeros and dominated by sampling noise, whereas pooling pixels within the polygon gives 55.3% zeros and a usable spread. It is pre-binned into a factor rather than left continuous because CEM's equal-width coarsening puts 99.99% of rows in one bin on this skewed variable. Matched separately per epoch then stacked. Across the four epochs, 113218 protected grid-years were matched (of 121628 available; 93.1% retained) against 144283 control grid-years. No subsampling was needed — within-territory CEM is fast at full scale (<1 s/epoch). Territories lacking both arms in an epoch are dropped from that epoch's design.",
+  "balance_notes": "Balance assessed on the PA-placement covariates via cobalt::bal.tab. Territory (ISO_TER1) and Class.x are exact-matched, so their post-match imbalance is 0 by construction; the continuous placement covariates are the binding constraint. Worst-case (max over epochs) max|SMD| on placement covariates: 0.200 before -> 0.085 after matching. CEM guarantees SMD <= the coarsening bin width; residual within-bin imbalance is handled by the doubly-robust outcome model. No weighting ESS applies (matching, not IPW), though CEM matching weights are used in the weighted outcome model.",
+  "caveats": "ATT identification rests on selection-on-observables for PA SITING given the placement covariates within territory: unmeasured drivers of where PAs were sited (e.g. local accessibility, tenure, enforcement effort) could still bias the estimate. PA is time-constant, so this is a per-epoch/pooled matched comparison, NOT a DiD; it cannot rule out fixed grid-level differences that are uncorrelated with the placement covariates. CEM discards unmatched cells, so the estimand is the ATT over the matched (well-supported) protected cells, not all protected cells. Lagged loss controls serial dependence but a lagged dependent variable can absorb part of a persistent protection effect. COVARIATE SPECIFICATION: log10_citydist, log10Area_1996_km2 and Class.x are used in BOTH the CEM design stage and the outcome model, and prior loss enters both stages (categorical prior_loss_cat for matching, continuous lag_loss_prop_poly in the outcome model; both measured at the typology polygon), departing from the no-double-use rule in SHARED_SPEC_PA.md sec.5. This is deliberate and retained for comparability with previously reported results; it costs efficiency, not consistency. Territory-level lagged loss is not used: it is constant within every matched stratum under within-territory CEM. The POLYGON lag does vary within a territory (median 21 polygons per territory), so it does real work. The log-ratio can disagree with the difference scale, including in sign, because lnratioavg reweights toward low-baseline cells; the difference scale is the headline.",
+  "robustness_notes": "INFERENCE IS A TERRITORY CLUSTER BOOTSTRAP, not cluster-robust sandwich SEs. Territories are resampled with replacement and CEM is refit inside every replicate, so design-stage uncertainty is propagated; the sandwich estimator ignored it by conditioning on the matched sample. Bootstrap: 1000 of 1000 replicates usable, 10.3 s per replicate, 55.6 min wall. SE inflation on the pooled PA effect: 1.03x (closed-form 0.0165 -> bootstrap 0.0169). Clustering is at ISO_TER1; grid cells within a PA polygon are also correlated, so this is conservative only at the territory level. All per-epoch and pooled outcome GLMs converged: 2001=TRUE, 2006=TRUE, 2011=TRUE, 2016=TRUE; pooled conv=TRUE. Secondary interaction PA x cutting_medium_high gives +0.0286 pp (95% bootstrap CI [-0.0335, +0.0868], p=0.52). The interaction sign is the headline: it says whether protection and cutting restrictions are complements or substitutes for reducing loss."
+}

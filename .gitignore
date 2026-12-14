@@ -1,0 +1,46 @@
+# ── R session / history ────────────────────────────────────────────────
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+*.Rproj.bak
+/data/*
+!/data/README.md
+*.csv
+*.json
+archive/
+
+
+# ── OS / editor cruft ──────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+*~
+.vscode/
+
+# ── Large data (dat3.csv is 127 MB — over GitHub's 100 MB limit) ────────
+# Track the small territory file; ignore the big grid file.
+data/dat3.csv
+
+# ── Generated outputs ──────────────────────────────────────────────────
+*.png
+*.json
+*.html
+# Rendered Quarto/Rmd artefacts
+/**/*_files/
+/**/*_cache/
+
+# ── Results worth tracking (negations must come AFTER the ignores above) ──
+# The summary report reads these, so a clean checkout must be able to render it.
+# Each is small and text-diffable; the large regenerable artefacts stay ignored.
+!results/*.json
+!analysis/**/by_epoch_effects.csv
+!analysis/**/per_territory_effects.csv
+!analysis/**/balance_table.csv
+# bootstrap_draws.csv stays ignored: regenerable, and ~1000 x 100+ numbers.
+analysis/**/bootstrap_draws.csv
+# Run logs are regenerated on every run and churn heavily.
+analysis/**/log.txt
+
+
+/.quarto/
+**/*.quarto_ipynb

@@ -1,0 +1,407 @@
+---
+title: "Structural causal model for national mangrove policy"
+subtitle: "DAG and covariate adjustment sets"
+author: "CJ Brown"
+date: today
+format:
+  html:
+    toc: true
+    embed-resources: true
+    fig-width: 9
+    fig-height: 11
+execute:
+  warning: false
+  message: false
+---
+
+## Purpose
+
+This document sets out the structural causal model (SCM) we use to decide which
+variables to adjust for when estimating the effect of national mangrove policies
+(and of protected areas) on mangrove loss. The DAG below encodes our assumptions
+about how policy adoption and mangrove loss are jointly determined. Given those
+assumptions, `dagitty` returns the sets of covariates that are sufficient to
+close all backdoor paths between the exposure and the outcome.
+
+```{r setup}
+library(dagitty)
+library(ggdag)
+library(ggplot2)
+library(dplyr)
+
+theme_set(theme_dag())
+```
+
+## Variables
+
+| Node | Meaning | Scale |
+|---|---|---|
+| `Cut_restrict` | National restrictions on mangrove cutting (primary exposure) | Territory |
+| `Mg_policy` | Presence of a national mangrove management policy | Territory |
+| `Coord` | Cross-agency coordination on mangrove management | Territory |
+| `PA` | Protected area status (secondary exposure) | Grid cell |
+| `Mg_loss` | Human-driven mangrove loss (outcome) | Grid cell |
+| `National_loss_lag` | Prior national mangrove loss | Territory |
+| `Local_loss_lag` | Prior local (grid cell) mangrove loss | Grid cell |
+| `GPD_PPP` | GDP per capita, PPP-adjusted | Territory |
+| `Rel_extent` | Mangrove extent relative to national land area | Territory |
+| `Region` | World Bank region | Territory |
+| `Gov_type` | Government type | Territory |
+| `Dist_city` | Distance to nearest city (log10) | Grid cell |
+| `Class` | Mangrove typology class | Grid cell |
+| `Local_area` | Mangrove area in 1996 (log10) | Grid cell |
+| `Clumpy` | Spatial aggregation of mangrove patches | Grid cell |
+| `ISO_TER1` | Territory identity, capturing territory-level effects not represented by the other national covariates. Observed, and adjusted for directly in the PA analysis. | Territory |
+
+## The DAG
+
+```{r dag-define}
+mod1 <- dagify(
+    Cut_restrict ~ National_loss_lag + GPD_PPP + Rel_extent + Region + Gov_type,
+    Mg_policy ~ National_loss_lag + GPD_PPP + Rel_extent + Region + Gov_type,
+    Coord ~ National_loss_lag + GPD_PPP + Rel_extent + Region + Gov_type,
+    Local_loss_lag ~ National_loss_lag,
+    PA ~ Local_loss_lag +
+        GPD_PPP +
+        Region +
+        Dist_city +
+        Class +
+        Local_area +
+        Cut_restrict +
+        Mg_policy +
+        Coord +
+        ISO_TER1,
+    GPD_PPP ~ Region,
+    Mg_loss ~ Local_loss_lag +
+        Cut_restrict +
+        Mg_policy +
+        Coord +
+        Class +
+        Dist_city +
+        Clumpy +
+        PA +
+        Local_area +
+        ISO_TER1,
+    exposure = "Cut_restrict",
+    outcome = "Mg_loss",
+    coords = list(
+        x = c(
+            # Row 1: upstream national / regional context
+            Region = 1, Gov_type = 3, National_loss_lag = 5, Rel_extent = 7,
+            GPD_PPP = 9, ISO_TER1 = 11,
+            # Row 2: national policy instruments
+            Cut_restrict = 3, Mg_policy = 6, Coord = 9,
+            # Row 3: grid-cell covariates
+            Local_loss_lag = 1, Dist_city = 3, Class = 5.5,
+            Local_area = 8, Clumpy = 10.5,
+            # Row 4: mediator
+            PA = 3,
+            # Row 5: outcome
+            Mg_loss = 6
+        ),
+        y = c(
+            Region = 2.2, Gov_type = 2.2, National_loss_lag = 2.2, Rel_extent = 2.2,
+            GPD_PPP = 2.2, ISO_TER1 = 2.2,
+            Cut_restrict = 1.65, Mg_policy = 1.65, Coord = 1.65,
+            Local_loss_lag = 1.1, Dist_city = 1.1, Class = 1.1,
+            Local_area = 1.1, Clumpy = 1.1,
+            PA = 0.55,
+            Mg_loss = 0
+        )
+    )
+)
+```
+
+Flow runs from top (upstream national and regional context) to bottom (mangrove
+loss). National policy instruments sit in the second row, grid-cell covariates in
+the third, protected area status as a mediator in the fourth, and the outcome at
+the base.
+
+```{r dag-plot}
+#| fig-cap: "Structural causal model for the effect of national mangrove policies and protected areas on human-driven mangrove loss. The exposure (`Cut_restrict`, red) and outcome (`Mg_loss`, teal) are highlighted."
+#| fig-height: 6.5
+
+# Short display names so text fits inside the nodes
+short_names <- c(
+    National_loss_lag = "National\nloss lag",
+    Local_loss_lag    = "Local\nloss lag",
+    Cut_restrict      = "Cutting\nrestrict.",
+    Mg_policy         = "Mangrove\npolicy",
+    Mg_loss           = "Mangrove\nloss",
+    GPD_PPP           = "GDP\nPPP",
+    Rel_extent        = "Relative\nextent",
+    Gov_type          = "Govt.\ntype",
+    Dist_city         = "Dist. to\ncity",
+    Local_area        = "Local\narea",
+    Region            = "Region",
+    Class             = "Class",
+    Clumpy            = "Clumpy",
+    PA                = "PA",
+    Coord             = "Coord.",
+    ISO_TER1          = "Territory"
+)
+
+dag_tidy <- tidy_dagitty(mod1) |>
+    node_status() |>
+    mutate(lab = short_names[name])
+
+ggplot(dag_tidy, aes(x = x, y = y, xend = xend, yend = yend)) +
+    geom_dag_edges(
+        edge_colour = "grey45", edge_width = 0.4,
+        arrow_directed = grid::arrow(
+            length = grid::unit(5, "pt"),
+            type = "closed"
+        )
+    ) +
+    geom_dag_point(aes(colour = status), size = 22, alpha = 0.9) +
+    geom_dag_text(aes(label = lab),
+        colour = "black", size = 2.3,
+        lineheight = 0.9
+    ) +
+    scale_colour_manual(
+        values = c(exposure = "#F8766D", outcome = "#00BFC4"),
+        na.value = "grey80", na.translate = TRUE
+    ) +
+    guides(colour = "none") +
+    theme_dag() +
+    scale_y_continuous(expand = expansion(mult = 0.08)) +
+    scale_x_continuous(expand = expansion(mult = 0.06))
+```
+
+```{r dag-paths}
+#| fig-cap: "Open backdoor paths between cutting restrictions and mangrove loss, before adjustment."
+#| fig-height: 8
+
+ggdag_paths(mod1,
+    from = "Cut_restrict", to = "Mg_loss",
+    text_size = 1.6, node_size = 9, shadow = TRUE
+) +
+    theme_dag()
+```
+
+## Adjustment sets
+
+A helper to print the sets returned by `dagitty` in a readable form.
+
+```{r helper}
+print_sets <- function(sets) {
+    if (length(sets) == 0) {
+        return(cat(
+            "NO sufficient adjustment set exists:\n",
+            "the effect is not identifiable from the observed variables.\n"
+        ))
+    }
+    for (i in seq_along(sets)) {
+        cat(sprintf(
+            "Set %d: { %s }\n\n", i,
+            paste(sort(sets[[i]]), collapse = ", ")
+        ))
+    }
+}
+```
+
+### Cutting restrictions: total effect (minimal set)
+
+This is the set we use for the policy-uptake (propensity / matching) stage. It
+is the smallest set of covariates that closes every backdoor path between
+cutting restrictions and mangrove loss.
+
+```{r adj-cut-min}
+sets_cut_min <- adjustmentSets(
+    mod1,
+    exposure = "Cut_restrict",
+    outcome = "Mg_loss",
+    type = "minimal",
+    effect = "total"
+)
+print_sets(sets_cut_min)
+```
+
+`dagitty` returns **more than one** minimal set: any of them is sufficient to
+close the backdoor paths. We choose the set built from national-scale
+determinants of policy adoption, because those are the variables we actually
+measure well at territory scale, and because the alternatives require
+conditioning on the other policy instruments (`Mg_policy`, `Coord`), which we do
+not want to do when estimating a total effect.
+
+```{r adj-cut-chosen}
+# The set we use in the matching stage
+chosen_cut <- c("GPD_PPP", "Gov_type", "National_loss_lag", "Region", "Rel_extent")
+
+# Confirm it is one of the sets dagitty returned
+stopifnot(any(vapply(
+    sets_cut_min,
+    function(s) setequal(s, chosen_cut),
+    logical(1)
+)))
+cat(sprintf("We use: { %s }\n", paste(sort(chosen_cut), collapse = ", ")))
+```
+
+These are all national-scale determinants of whether a territory adopts cutting
+restrictions. Because they are common causes of both policy adoption and
+subsequent loss, they must be balanced in the matching stage.
+
+### Cutting restrictions: total effect (canonical set)
+
+The canonical set is larger than the minimal set. The extra variables are not
+required to remove confounding, but they are prognostic for the outcome, so
+including them in the outcome model reduces residual variance and improves
+precision.
+
+```{r adj-cut-canon}
+sets_cut_canon <- adjustmentSets(
+    mod1,
+    exposure = "Cut_restrict",
+    outcome = "Mg_loss",
+    type = "canonical",
+    effect = "total"
+)
+print_sets(sets_cut_canon)
+```
+
+```{r adj-cut-extra}
+extra <- setdiff(unlist(sets_cut_canon), chosen_cut)
+cat("Precision-only variables (in canonical, not in the set we use):\n")
+cat(sprintf("  { %s }\n", paste(sort(extra), collapse = ", ")))
+```
+
+These are the grid-cell covariates (`Clumpy`, `Dist_city`, `Local_area`,
+`Class`, `Local_loss_lag`) plus the other policy instruments (`Coord`,
+`Mg_policy`). We include them in the outcome stage for precision, not for
+identification.
+
+### Cutting restrictions: direct effect
+
+For completeness, the set required to identify the *direct* effect of cutting
+restrictions (i.e. holding the other policy instruments and PA status fixed).
+
+```{r adj-cut-direct}
+sets_cut_direct <- adjustmentSets(
+    mod1,
+    exposure = "Cut_restrict",
+    outcome = "Mg_loss",
+    type = "minimal",
+    effect = "direct"
+)
+print_sets(sets_cut_direct)
+```
+
+**We do not use this set.** Identifying the direct effect requires conditioning
+on the other policy instruments (`Mg_policy`, `Coord`) and on `PA`. Matching on
+all policies simultaneously would leave too few comparable control territories to
+find matches. The total effect is therefore our estimand — and it is the
+quantity of policy interest in any case, since a cutting restriction that works
+partly *by* prompting protection is still a cutting restriction that works.
+
+### Protected areas: total effect (minimal set)
+
+`PA` is the second exposure of interest. Two features of the DAG shape this
+analysis.
+
+First, `PA` is a *descendant* of the national policy variables, so the
+adjustment set includes the policy instruments themselves (`Cut_restrict`,
+`Mg_policy`, `Coord`). Protection status is partly a consequence of national
+policy, and that pathway must be blocked to isolate the effect of protection.
+
+Second, `ISO_TER1` is a parent of *both* `PA` and `Mg_loss`. Territories differ
+in enforcement capacity, land tenure and governance quality, and those
+differences plausibly drive both where protected areas are placed and how much
+mangrove is lost. `ISO_TER1` therefore appears in the adjustment set as a
+confounder of the PA–loss relationship.
+
+```{r pa-confound}
+# ISO_TER1 is a parent of both PA and Mg_loss: a backdoor path that must be closed
+intersect(parents(mod1, "PA"), parents(mod1, "Mg_loss"))
+```
+
+```{r adj-pa-min}
+sets_pa_min <- adjustmentSets(
+    mod1,
+    exposure = "PA",
+    outcome = "Mg_loss",
+    type = "minimal",
+    effect = "total"
+)
+print_sets(sets_pa_min)
+```
+
+**This is why the PA analysis matches within territory.** Adjusting for
+`ISO_TER1` — comparing protected against unprotected cells inside the same
+territory, rather than across territories — is what closes the
+`PA <- ISO_TER1 -> Mg_loss` backdoor path. The within-territory design in
+`pa_cem` implements exactly this requirement, and the
+DAG confirms it is necessary rather than merely convenient.
+
+Note that a between-territory PA comparison would leave that path open, and no
+other measured covariate could close it. Such an estimate would be a
+descriptive association, not a causal effect.
+
+### Protected areas: total effect (canonical set)
+
+```{r adj-pa-canon}
+sets_pa_canon <- adjustmentSets(
+    mod1,
+    exposure = "PA",
+    outcome = "Mg_loss",
+    type = "canonical",
+    effect = "total"
+)
+print_sets(sets_pa_canon)
+```
+
+```{r adj-pa-extra}
+extra_pa <- setdiff(unlist(sets_pa_canon), sets_pa_min[[1]])
+cat("Precision-only variables for the PA analysis:\n")
+cat(sprintf("  { %s }\n", paste(sort(extra_pa), collapse = ", ")))
+```
+
+For the PA analysis the precision-only variables are the *national*-scale
+covariates (`Region`, `GPD_PPP`, `Gov_type`, `National_loss_lag`, `Rel_extent`)
+plus `Clumpy`. Once territory is held fixed these are largely absorbed by
+`ISO_TER1` — within a territory they are constant — so in a within-territory
+design they add little beyond the territory adjustment itself.
+
+
+## Summary of what we adjust for
+
+```{r summary-table}
+#| echo: false
+fmt <- function(x) {
+    if (length(x) == 0) {
+        "— not identifiable —"
+    } else {
+        paste(sort(unique(x)), collapse = ", ")
+    }
+}
+
+tibble::tibble(
+    Analysis = c(
+        "Cutting restrictions",
+        "Cutting restrictions",
+        "Protected areas",
+        "Protected areas"
+    ),
+    Stage = c(
+        "Matching / propensity (minimal)",
+        "Outcome model (canonical, adds precision)",
+        "Matching, within territory (minimal)",
+        "Outcome model (canonical, adds precision)"
+    ),
+    Variables = c(
+        fmt(chosen_cut),
+        fmt(unlist(sets_cut_canon)),
+        fmt(sets_pa_min[[1]]),
+        fmt(unlist(sets_pa_canon))
+    )
+) |>
+    knitr::kable()
+```
+
+## Testable implications
+
+The DAG implies a set of conditional independencies. These can be checked
+against the data as a partial test of the model's assumptions.
+
+```{r implications}
+impliedConditionalIndependencies(mod1, type = "missing.edge")
+```

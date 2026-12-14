@@ -1,0 +1,265 @@
+{
+  "workflow": "leakage_adjacency",
+  "approach": "Two-way fixed effects on NEVER-TREATED territories only. The exposure is whether any EEZ-adjacent territory holds the policy in that epoch; adjacency is built from the Marine Regions EEZ+land union polygons (analysis/eez_adjacency/) and screened so that neighbours' nearest mangroves are within 500 km. Territory fixed effects absorb all time-invariant territory characteristics including the spatial clustering of policy adoption; epoch fixed effects absorb global shocks. Identification comes only from the TIMING of neighbours' adoption within a territory's own loss trajectory.",
+  "policy": {
+    "variable": "national_policy",
+    "label": "a national mangrove policy"
+  },
+  "unit_of_analysis": "territory-epoch (never-treated territories only)",
+  "estimand": "Effect of a neighbour holding the policy on an unrestricted territory's own loss proportion, under parallel trends conditional on territory and epoch fixed effects",
+  "outcome_scale": "loss proportion per 5-yr epoch; coefficients on the quasibinomial log-odds scale, also reported in percentage points at the sample baseline",
+  "sign_convention": "POSITIVE = leakage-consistent (MORE loss in unrestricted territories when neighbours restrict)",
+  "identification": {
+    "n_never_treated": 96,
+    "n_in_estimation": 91,
+    "n_territories_in_fit": 64,
+    "n_identifying_territories": 18,
+    "n_varying_before_singleton_drop": 18,
+    "identifying_territories": ["AUS", "CHN", "CUB", "GAB", "GNQ", "GUF", "HTI", "KHM", "MMR", "NGA", "PNG", "PRI", "SGP", "SUR", "TCA", "TLS", "USA", "VGB"],
+    "switch_epoch": {
+      "AUS": 2016,
+      "CHN": 2006,
+      "CUB": 2006,
+      "GAB": 2016,
+      "GNQ": 2016,
+      "GUF": 2016,
+      "HTI": 2001,
+      "KHM": 2006,
+      "MMR": 2011,
+      "NGA": 2016,
+      "PNG": 2016,
+      "PRI": 2001,
+      "SGP": 2016,
+      "SUR": 2016,
+      "TCA": 2001,
+      "TLS": 2016,
+      "USA": 2006,
+      "VGB": 2001
+    },
+    "n_switching_in_final_epoch": 9,
+    "identified": true,
+    "fragile": true,
+    "screen_dependent": false,
+    "max_leave_one_out_swing_pct": 20746.57180911,
+    "max_leave_one_out_swing_logodds": 0.08843258,
+    "max_leave_one_out_swing_in_bootstrap_se": 0.43996059,
+    "unstable_to_dropping_one_territory": false,
+    "note": "Only territories whose neighbour-treatment status CHANGES contribute to a fixed-effects estimate, and feglm drops all-zero-loss territories as singletons. After both, the coefficient is identified by 18 territories: AUS, CHN, CUB, GAB, GNQ, GUF, HTI, KHM, MMR, NGA, PNG, PRI, SGP, SUR, TCA, TLS, USA, VGB. 9 of them switch only in the final epoch, where the exposure is near-collinear with that epoch's fixed effect. Dropping a single territory moves the point estimate by up to 0.44 bootstrap SEs."
+  },
+  "leave_one_out": [
+    {
+      "dropped": "(none)",
+      "estimate": -0.00042625,
+      "estimate_pp": -0.00009021,
+      "pct_change": 0
+    },
+    {
+      "dropped": "AUS",
+      "estimate": -0.01322916,
+      "estimate_pp": -0.00278205,
+      "pct_change": -3003.60329052
+    },
+    {
+      "dropped": "CHN",
+      "estimate": -0.00023048,
+      "estimate_pp": -0.00004878,
+      "pct_change": 45.92922351
+    },
+    {
+      "dropped": "CUB",
+      "estimate": 0.00504444,
+      "estimate_pp": 0.00107052,
+      "pct_change": 1283.44202329
+    },
+    {
+      "dropped": "GAB",
+      "estimate": 0.00305065,
+      "estimate_pp": 0.00064676,
+      "pct_change": 815.69308464
+    },
+    {
+      "dropped": "GNQ",
+      "estimate": -0.00119484,
+      "estimate_pp": -0.00025278,
+      "pct_change": -180.31248037
+    },
+    {
+      "dropped": "GUF",
+      "estimate": 0.01376693,
+      "estimate_pp": 0.00293432,
+      "pct_change": 3329.76673521
+    },
+    {
+      "dropped": "HTI",
+      "estimate": -0.05672021,
+      "estimate_pp": -0.011674,
+      "pct_change": -13206.74639084
+    },
+    {
+      "dropped": "KHM",
+      "estimate": 0.0065075,
+      "estimate_pp": 0.00138201,
+      "pct_change": 1626.68118361
+    },
+    {
+      "dropped": "MMR",
+      "estimate": 0.08800632,
+      "estimate_pp": 0.01947015,
+      "pct_change": 20746.57180911
+    },
+    {
+      "dropped": "NGA",
+      "estimate": -0.07828181,
+      "estimate_pp": -0.01594161,
+      "pct_change": -18265.1697818
+    },
+    {
+      "dropped": "PNG",
+      "estimate": -0.00137461,
+      "estimate_pp": -0.00029078,
+      "pct_change": -222.48723302
+    },
+    {
+      "dropped": "PRI",
+      "estimate": -0.00701064,
+      "estimate_pp": -0.00147888,
+      "pct_change": -1544.71863197
+    },
+    {
+      "dropped": "SGP",
+      "estimate": -0.0010098,
+      "estimate_pp": -0.00021365,
+      "pct_change": -136.90123284
+    },
+    {
+      "dropped": "SUR",
+      "estimate": 0.01393246,
+      "estimate_pp": 0.00296984,
+      "pct_change": 3368.60042799
+    },
+    {
+      "dropped": "TCA",
+      "estimate": 0.00099042,
+      "estimate_pp": 0.00020976,
+      "pct_change": 332.35598147
+    },
+    {
+      "dropped": "TLS",
+      "estimate": -0.00024823,
+      "estimate_pp": -0.00005254,
+      "pct_change": 41.7638121
+    },
+    {
+      "dropped": "USA",
+      "estimate": -0.00877199,
+      "estimate_pp": -0.00184881,
+      "pct_change": -1957.93862211
+    },
+    {
+      "dropped": "VGB",
+      "estimate": -0.00033692,
+      "estimate_pp": -0.00007131,
+      "pct_change": 20.95683805
+    }
+  ],
+  "inference": {
+    "method": "territory cluster bootstrap: bootstrap SE, percentile CI, bootstrap p-value",
+    "n_boot_requested": 1000,
+    "ci_level": 0.95,
+    "cluster_unit": "ISO_TER1",
+    "n_clusters": 91
+  },
+  "baseline_loss_pp": 0.21213477,
+  "main_effect": {
+    "estimate_logodds": -0.00042625,
+    "se": 0.20100113,
+    "ci_low": -0.3109603,
+    "ci_high": 0.50196779,
+    "p_value": 0.876,
+    "estimate_pp": -0.00009021,
+    "ci_low_pp": -0.05660633,
+    "ci_high_pp": 0.13782125,
+    "n_boot_used": 1000,
+    "note": {}
+  },
+  "lead_test": {
+    "estimate_logodds": 0.45708754,
+    "se": 0.41030116,
+    "ci_low": -0.57750465,
+    "ci_high": 1.07174553,
+    "p_value": 0.344,
+    "estimate_pp": 0.12251376,
+    "ci_low_pp": -0.09295319,
+    "ci_high_pp": 0.40488533,
+    "n_boot_used": 1000,
+    "note": {},
+    "rationale": "Neighbours' FUTURE adoption, controlling for current. Loss cannot be displaced by a policy that has not yet happened, so a non-null lead means parallel trends fails."
+  },
+  "sensitivity_mangrove_screen": [
+    {
+      "mangrove_km_max": null,
+      "n_obs": 376,
+      "n_ter": 94,
+      "n_varying": 16,
+      "n_identifying": 15,
+      "estimate": -0.05414734,
+      "se": 0.18325977,
+      "ci_low": -0.42631655,
+      "ci_high": 0.31664995,
+      "p_value": 0.766,
+      "estimate_pp": -0.01115862,
+      "ci_low_pp": -0.07352788,
+      "ci_high_pp": 0.07879497
+    },
+    {
+      "mangrove_km_max": 1000,
+      "n_obs": 368,
+      "n_ter": 92,
+      "n_varying": 16,
+      "n_identifying": 15,
+      "estimate": -0.05414734,
+      "se": 0.17536357,
+      "ci_low": -0.41016347,
+      "ci_high": 0.33752087,
+      "p_value": 0.752,
+      "estimate_pp": -0.01115862,
+      "ci_low_pp": -0.07127395,
+      "ci_high_pp": 0.08491252
+    },
+    {
+      "mangrove_km_max": 500,
+      "n_obs": 364,
+      "n_ter": 91,
+      "n_varying": 18,
+      "n_identifying": 18,
+      "estimate": -0.00042625,
+      "se": 0.20100113,
+      "ci_low": -0.3109603,
+      "ci_high": 0.50196779,
+      "p_value": 0.876,
+      "estimate_pp": -0.00009021,
+      "ci_low_pp": -0.05660633,
+      "ci_high_pp": 0.13782125
+    },
+    {
+      "mangrove_km_max": 250,
+      "n_obs": 312,
+      "n_ter": 78,
+      "n_varying": 16,
+      "n_identifying": 16,
+      "estimate": 0.03474289,
+      "se": 0.22573456,
+      "ci_low": -0.25607458,
+      "ci_high": 0.6565642,
+      "p_value": 0.626,
+      "estimate_pp": 0.00748323,
+      "ci_low_pp": -0.04784586,
+      "ci_high_pp": 0.19609043
+    }
+  ],
+  "effect_interpretation": "OPPOSITE of leakage: unrestricted territories lose LESS mangrove when their neighbours become restricted (consistent with positive spillover, or with nothing).",
+  "verdict": "NO DETECTABLE LEAKAGE. The effect of neighbours' adoption on an unrestricted territory's loss is not distinguishable from zero (-0.000 pp, 95% CI -0.057 to +0.138, bootstrap p = 0.88). This does not prove leakage is absent — with 18 identifying territories the design can only rule out large effects.",
+  "implication_for_headline_att": "No evidence here that SUTVA is violated for the headline ATT estimates. That is reassuring but not conclusive: the test has limited power with 18 identifying territories, and it only examines displacement to immediate EEZ neighbours.",
+  "caveats": "(1) Parallel trends conditional on the fixed effects is an ASSUMPTION; the lead test probes it but cannot verify it. (2) Power is limited — 18 territories identify the coefficient — so a null rules out only large displacement effects. (3) Adjacency is EEZ-based. It captures displacement across a shared maritime or land boundary; it cannot capture displacement through trade to a distant country, which is a plausible route for timber and charcoal and would not appear here at all. (4) The binary `nbr_treated` treats one restricted neighbour the same as five; the panel CSV carries `nbr_share_treated` and `nbr_n_treated` for a dose-response extension. (5) TWFE with a staggered binary exposure can be biased under strongly heterogeneous effects. With this few switchers a Callaway-Sant'Anna style estimator is not feasible, so the fixed-effects estimate is reported as-is with this limitation stated. (6) THE POINT ESTIMATE IS FRAGILE: 9 of the 18 identifying territories see their neighbours adopt only in the final epoch. Quote the bootstrap interval, never the point estimate alone.",
+  "robustness_notes": "The mangrove-distance screen is reported across Inf/1000/500/250 km, each with its own territory bootstrap, rather than fixed silently. The lead test and leave-one-out are reported whatever they show."
+}

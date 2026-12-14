@@ -1,0 +1,46 @@
+Package: mangrove.policy.v2
+Title: Impact of national policies and laws on global mangrove deforestation
+Version: 1.0.0
+Authors@R:
+    person("Chris", "Brown", email = "christo.j.brown@gmail.com", role = c("aut", "cre"))
+Description: Analysis project estimating the causal effect of four national
+    mangrove policies (cutting restrictions, strict cutting restrictions, a
+    national mangrove policy and a wetland coordination mechanism) and of
+    protected areas on mangrove loss across 114 territories, per 5-year epoch
+    from 2001 to 2016. Policy effects are estimated as the effect on the
+    treated (ATT) with doubly-robust propensity weighting and g-computation;
+    protected-area effects with within-territory coarsened exact matching and
+    g-computation. Inference uses a territory cluster bootstrap. Companion
+    analyses test leakage to neighbouring territories, sensitivity to
+    unmeasured confounding, management effectiveness (METT) and agreement with
+    expert-survey scores. Not an installable package; this file documents
+    dependencies for reproducibility.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Imports:
+    cobalt,
+    dagitty,
+    dplyr,
+    EValue,
+    fixest,
+    ggdag,
+    ggplot2,
+    ggrepel,
+    glmmTMB,
+    jsonlite,
+    marginaleffects,
+    MatchIt,
+    modelbased,
+    patchwork,
+    readr,
+    rnaturalearth,
+    rnaturalearthdata,
+    scales,
+    sf,
+    tibble,
+    tidyr,
+    units,
+    WeightIt
+Suggests:
+    knitr,
+    quarto

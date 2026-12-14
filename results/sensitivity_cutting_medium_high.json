@@ -1,0 +1,244 @@
+{
+  "workflow": "sensitivity_cutting_medium_high",
+  "approach": "Sensitivity of the pooled ATT for medium-to-high cutting restrictions to unmeasured confounding. Three parts, none of which refits the ATT pipeline: (A) E-values and a confounder-strength frontier on the risk-ratio scale; (C) bias-adjusted percentile intervals and exact tipping points obtained by shifting the 5000 saved bootstrap replicates; (D) a falsification check (switcher-only territory-FE cross-check).",
+  "policy": {
+    "variable": "cutting_medium_high",
+    "label": "medium-to-high cutting restrictions"
+  },
+  "source_result": {
+    "json": "workflow6_att_cutting_medium_high.json",
+    "pooled_att_pp": -0.36987604,
+    "pooled_ci": [-0.7181269, -0.10462941],
+    "pooled_risk_ratio": 0.34953576
+  },
+  "evalues": [
+    {
+      "policy": "cutting_medium_high",
+      "scope": "overall",
+      "epoch": null,
+      "estimate_pp": -0.36987604,
+      "ci_low_pp": -0.7181269,
+      "ci_high_pp": -0.10462941,
+      "risk_ratio": 0.34953576,
+      "evalue_point": 5.16832279,
+      "evalue_ci": 2.29456127,
+      "frac_draws_degenerate": 0,
+      "point_degenerate": false,
+      "note": null
+    },
+    {
+      "policy": "cutting_medium_high",
+      "scope": "epoch",
+      "epoch": 2001,
+      "estimate_pp": -0.51792371,
+      "ci_low_pp": -1.03815116,
+      "ci_high_pp": -0.00354399,
+      "risk_ratio": 0.04825061,
+      "evalue_point": 40.94407179,
+      "evalue_ci": null,
+      "frac_draws_degenerate": 0.3056,
+      "point_degenerate": false,
+      "note": "30.6% of draws collapsed (lnratio < -5), so the ratio CI lower bound is an artefact and the CI-based E-value is not reported. The point E-value stands."
+    },
+    {
+      "policy": "cutting_medium_high",
+      "scope": "epoch",
+      "epoch": 2006,
+      "estimate_pp": -0.34892891,
+      "ci_low_pp": -0.95360034,
+      "ci_high_pp": -0.08357852,
+      "risk_ratio": 0.23112043,
+      "evalue_point": 8.12069181,
+      "evalue_ci": 2.97012306,
+      "frac_draws_degenerate": 0,
+      "point_degenerate": false,
+      "note": null
+    },
+    {
+      "policy": "cutting_medium_high",
+      "scope": "epoch",
+      "epoch": 2011,
+      "estimate_pp": -0.36466554,
+      "ci_low_pp": -0.77173851,
+      "ci_high_pp": -0.11077055,
+      "risk_ratio": 0.34358012,
+      "evalue_point": 5.26863263,
+      "evalue_ci": 2.3051995,
+      "frac_draws_degenerate": 0.0002,
+      "point_degenerate": false,
+      "note": null
+    },
+    {
+      "policy": "cutting_medium_high",
+      "scope": "epoch",
+      "epoch": 2016,
+      "estimate_pp": -0.40745624,
+      "ci_low_pp": -0.80364387,
+      "ci_high_pp": -0.02023305,
+      "risk_ratio": 0.45506011,
+      "evalue_point": 3.81971613,
+      "evalue_ci": 1.30129055,
+      "frac_draws_degenerate": 0,
+      "point_degenerate": false,
+      "note": null
+    }
+  ],
+  "tipping_points": [
+    {
+      "policy": "cutting_medium_high",
+      "scope": "overall",
+      "epoch": null,
+      "att_pp": -0.36987604,
+      "ci_low_pp": -0.7181269,
+      "ci_high_pp": -0.10462941,
+      "tipping_bias_pp": 0.10462941,
+      "tipping_frac_of_att": 0.28287696,
+      "already_null": false
+    },
+    {
+      "policy": "cutting_medium_high",
+      "scope": "epoch",
+      "epoch": 2001,
+      "att_pp": -0.51792371,
+      "ci_low_pp": -1.03815116,
+      "ci_high_pp": -0.00354399,
+      "tipping_bias_pp": 0.00354399,
+      "tipping_frac_of_att": 0.00684268,
+      "already_null": false
+    },
+    {
+      "policy": "cutting_medium_high",
+      "scope": "epoch",
+      "epoch": 2006,
+      "att_pp": -0.34892891,
+      "ci_low_pp": -0.95360034,
+      "ci_high_pp": -0.08357852,
+      "tipping_bias_pp": 0.08357852,
+      "tipping_frac_of_att": 0.23952879,
+      "already_null": false
+    },
+    {
+      "policy": "cutting_medium_high",
+      "scope": "epoch",
+      "epoch": 2011,
+      "att_pp": -0.36466554,
+      "ci_low_pp": -0.77173851,
+      "ci_high_pp": -0.11077055,
+      "tipping_bias_pp": 0.11077055,
+      "tipping_frac_of_att": 0.30375929,
+      "already_null": false
+    },
+    {
+      "policy": "cutting_medium_high",
+      "scope": "epoch",
+      "epoch": 2016,
+      "att_pp": -0.40745624,
+      "ci_low_pp": -0.80364387,
+      "ci_high_pp": -0.02023305,
+      "tipping_bias_pp": 0.02023305,
+      "tipping_frac_of_att": 0.04965699,
+      "already_null": false
+    }
+  ],
+  "bias_adjusted_overall": [
+    {
+      "policy": "cutting_medium_high",
+      "bias_pp": 0,
+      "est_pp": -0.36987604,
+      "ci_low": -0.7181269,
+      "ci_high": -0.10462941,
+      "p_value": 0.0012,
+      "significant": true
+    },
+    {
+      "policy": "cutting_medium_high",
+      "bias_pp": 0.025,
+      "est_pp": -0.34487604,
+      "ci_low": -0.6931269,
+      "ci_high": -0.07962941,
+      "p_value": 0.0032,
+      "significant": true
+    },
+    {
+      "policy": "cutting_medium_high",
+      "bias_pp": 0.05,
+      "est_pp": -0.31987604,
+      "ci_low": -0.6681269,
+      "ci_high": -0.05462941,
+      "p_value": 0.0112,
+      "significant": true
+    },
+    {
+      "policy": "cutting_medium_high",
+      "bias_pp": 0.075,
+      "est_pp": -0.29487604,
+      "ci_low": -0.6431269,
+      "ci_high": -0.02962941,
+      "p_value": 0.0232,
+      "significant": true
+    },
+    {
+      "policy": "cutting_medium_high",
+      "bias_pp": 0.1,
+      "est_pp": -0.26987604,
+      "ci_low": -0.6181269,
+      "ci_high": -0.00462941,
+      "p_value": 0.0464,
+      "significant": true
+    },
+    {
+      "policy": "cutting_medium_high",
+      "bias_pp": 0.15,
+      "est_pp": -0.21987604,
+      "ci_low": -0.5681269,
+      "ci_high": 0.04537059,
+      "p_value": 0.134,
+      "significant": false
+    },
+    {
+      "policy": "cutting_medium_high",
+      "bias_pp": 0.2,
+      "est_pp": -0.16987604,
+      "ci_low": -0.5181269,
+      "ci_high": 0.09537059,
+      "p_value": 0.3236,
+      "significant": false
+    },
+    {
+      "policy": "cutting_medium_high",
+      "bias_pp": 0.3,
+      "est_pp": -0.06987604,
+      "ci_low": -0.4181269,
+      "ci_high": 0.19537059,
+      "p_value": 0.916,
+      "significant": false
+    },
+    {
+      "policy": "cutting_medium_high",
+      "bias_pp": 0.4,
+      "est_pp": 0.03012396,
+      "ci_low": -0.3181269,
+      "ci_high": 0.29537059,
+      "p_value": 0.548,
+      "significant": false
+    }
+  ],
+  "falsification": {
+    "within_territory": {
+      "test": "Effect using only within-territory variation (territory + year FE, switchers only, adjusted for lag_loss_prop)",
+      "n_territories": 23,
+      "coef_logodds": -0.46677928,
+      "se": 0.11299294,
+      "p_value": 0.00069824,
+      "interpretation": "Territory FE absorb all time-invariant territory confounding; lag_loss_prop is added explicitly because it is the ATT's only time-varying covariate and is not absorbed by the FE. Coefficient is on the LOG-ODDS scale and is not directly comparable in magnitude to the ATT in percentage points; the SIGN and significance are what matter. Low power by construction (23 switchers), so a null here is a weak null. Reported as a bounded cross-check, not a replacement estimate."
+    }
+  },
+  "verdict": "To move the pooled cutting_medium_high interval to the null, an unmeasured confounder would need risk-ratio associations of at least 2.29 with BOTH policy uptake and mangrove loss, beyond the measured covariates. Equivalently, confounding would need to account for 0.105 pp — only 28% of the estimated 0.370 pp effect. That is a thin margin: the identifying assumption has to hold well, not merely approximately. Whether it does is addressed by the falsification check in section D rather than by the E-value itself.",
+  "assumptions": "E-values assume a binary unmeasured confounder and are computed on the risk-ratio scale (VanderWeele & Ding 2017); they are a MINIMUM required strength, not a claim that such a confounder exists. Bias-adjusted intervals assume the bias is common across bootstrap replicates rather than itself resampled. The falsification check is computed at TERRITORY level, which is the level at which treatment is assigned; the grid-cell row count in the source JSON is not a valid denominator for anything to do with policy uptake. Ratio-scale quantities are suppressed where the g-computation counterfactual collapsed numerically (see the degeneracy notes).",
+  "caveats": "This analysis addresses UNMEASURED CONFOUNDING ONLY. It does not address the probable SUTVA violation flagged in the readme (leakage between neighbouring territories), which is a distinct threat and would bias the ATT independently. The falsification check in section D is low-powered (30 and 23 switchers respectively), so it bounds the result rather than confirming it. The within-territory cross-check is on the log-odds scale and is not magnitude-comparable to the percentage-point ATT.",
+  "null_op_check": {
+    "recomputed_ci": [-0.7181269, -0.10462941],
+    "published_ci": [-0.7181269, -0.10462941],
+    "match": true
+  }
+}

@@ -1,0 +1,314 @@
+{
+  "workflow": "leakage_adjacency",
+  "approach": "Two-way fixed effects on NEVER-TREATED territories only. The exposure is whether any EEZ-adjacent territory holds the policy in that epoch; adjacency is built from the Marine Regions EEZ+land union polygons (analysis/eez_adjacency/) and screened so that neighbours' nearest mangroves are within 500 km. Territory fixed effects absorb all time-invariant territory characteristics including the spatial clustering of policy adoption; epoch fixed effects absorb global shocks. Identification comes only from the TIMING of neighbours' adoption within a territory's own loss trajectory.",
+  "policy": {
+    "variable": "coord2",
+    "label": "cross-agency coordination"
+  },
+  "unit_of_analysis": "territory-epoch (never-treated territories only)",
+  "estimand": "Effect of a neighbour holding the policy on an unrestricted territory's own loss proportion, under parallel trends conditional on territory and epoch fixed effects",
+  "outcome_scale": "loss proportion per 5-yr epoch; coefficients on the quasibinomial log-odds scale, also reported in percentage points at the sample baseline",
+  "sign_convention": "POSITIVE = leakage-consistent (MORE loss in unrestricted territories when neighbours restrict)",
+  "identification": {
+    "n_never_treated": 92,
+    "n_in_estimation": 89,
+    "n_territories_in_fit": 64,
+    "n_identifying_territories": 25,
+    "n_varying_before_singleton_drop": 30,
+    "identifying_territories": ["AUS", "BES", "BLZ", "CHN", "COM", "CYM", "DOM", "ECU", "GRD", "GTM", "GUF", "GUY", "KHM", "MOZ", "MTQ", "MYS", "OMN", "PHL", "PNG", "SGP", "SLV", "SUR", "TLS", "TTO", "VCT"],
+    "switch_epoch": {
+      "AUS": 2016,
+      "BES": 2006,
+      "BLZ": 2006,
+      "CHN": 2011,
+      "COM": 2011,
+      "CYM": 2016,
+      "DOM": 2011,
+      "ECU": 2016,
+      "GRD": 2006,
+      "GTM": 2006,
+      "GUF": 2016,
+      "GUY": 2006,
+      "KHM": 2011,
+      "MOZ": 2011,
+      "MTQ": 2006,
+      "MYS": 2011,
+      "OMN": 2011,
+      "PHL": 2016,
+      "PNG": 2016,
+      "SGP": 2016,
+      "SLV": 2006,
+      "SUR": 2016,
+      "TLS": 2016,
+      "TTO": 2006,
+      "VCT": 2006
+    },
+    "n_switching_in_final_epoch": 9,
+    "identified": true,
+    "fragile": true,
+    "screen_dependent": false,
+    "max_leave_one_out_swing_pct": 232.87947473,
+    "max_leave_one_out_swing_logodds": 0.27728999,
+    "max_leave_one_out_swing_in_bootstrap_se": 0.9815055,
+    "unstable_to_dropping_one_territory": true,
+    "note": "Only territories whose neighbour-treatment status CHANGES contribute to a fixed-effects estimate, and feglm drops all-zero-loss territories as singletons. After both, the coefficient is identified by 25 territories: AUS, BES, BLZ, CHN, COM, CYM, DOM, ECU, GRD, GTM, GUF, GUY, KHM, MOZ, MTQ, MYS, OMN, PHL, PNG, SGP, SLV, SUR, TLS, TTO, VCT. 9 of them switch only in the final epoch, where the exposure is near-collinear with that epoch's fixed effect. Dropping a single territory moves the point estimate by up to 0.98 bootstrap SEs."
+  },
+  "leave_one_out": [
+    {
+      "dropped": "(none)",
+      "estimate": 0.11907017,
+      "estimate_pp": 0.02526054,
+      "pct_change": 0
+    },
+    {
+      "dropped": "AUS",
+      "estimate": 0.10034273,
+      "estimate_pp": 0.02108642,
+      "pct_change": -15.72807062
+    },
+    {
+      "dropped": "BES",
+      "estimate": 0.11957858,
+      "estimate_pp": 0.02537495,
+      "pct_change": 0.42698567
+    },
+    {
+      "dropped": "BLZ",
+      "estimate": 0.12183167,
+      "estimate_pp": 0.02588266,
+      "pct_change": 2.31921795
+    },
+    {
+      "dropped": "CHN",
+      "estimate": 0.1181036,
+      "estimate_pp": 0.02504319,
+      "pct_change": -0.81176383
+    },
+    {
+      "dropped": "COM",
+      "estimate": 0.11905981,
+      "estimate_pp": 0.02525821,
+      "pct_change": -0.00870221
+    },
+    {
+      "dropped": "CYM",
+      "estimate": 0.12978901,
+      "estimate_pp": 0.02768489,
+      "pct_change": 9.00211661
+    },
+    {
+      "dropped": "DOM",
+      "estimate": 0.12504904,
+      "estimate_pp": 0.02660963,
+      "pct_change": 5.02129942
+    },
+    {
+      "dropped": "ECU",
+      "estimate": 0.1213931,
+      "estimate_pp": 0.02578374,
+      "pct_change": 1.95088695
+    },
+    {
+      "dropped": "GRD",
+      "estimate": 0.11910224,
+      "estimate_pp": 0.02526776,
+      "pct_change": 0.02693376
+    },
+    {
+      "dropped": "GTM",
+      "estimate": 0.12293449,
+      "estimate_pp": 0.02613158,
+      "pct_change": 3.24541246
+    },
+    {
+      "dropped": "GUF",
+      "estimate": 0.12989039,
+      "estimate_pp": 0.02770795,
+      "pct_change": 9.08726454
+    },
+    {
+      "dropped": "GUY",
+      "estimate": 0.11886275,
+      "estimate_pp": 0.02521388,
+      "pct_change": -0.17419937
+    },
+    {
+      "dropped": "KHM",
+      "estimate": 0.1488918,
+      "estimate_pp": 0.03207015,
+      "pct_change": 25.04542318
+    },
+    {
+      "dropped": "MOZ",
+      "estimate": 0.11243341,
+      "estimate_pp": 0.02377238,
+      "pct_change": -5.57382155
+    },
+    {
+      "dropped": "MTQ",
+      "estimate": 0.11902846,
+      "estimate_pp": 0.02525116,
+      "pct_change": -0.03502805
+    },
+    {
+      "dropped": "MYS",
+      "estimate": -0.15821982,
+      "estimate_pp": -0.0292497,
+      "pct_change": -232.87947473
+    },
+    {
+      "dropped": "OMN",
+      "estimate": 0.11892979,
+      "estimate_pp": 0.02522896,
+      "pct_change": -0.11790137
+    },
+    {
+      "dropped": "PHL",
+      "estimate": 0.20228928,
+      "estimate_pp": 0.04477979,
+      "pct_change": 69.8908141
+    },
+    {
+      "dropped": "PNG",
+      "estimate": 0.11792185,
+      "estimate_pp": 0.02500235,
+      "pct_change": -0.96441135
+    },
+    {
+      "dropped": "SGP",
+      "estimate": 0.11847574,
+      "estimate_pp": 0.02512685,
+      "pct_change": -0.49922609
+    },
+    {
+      "dropped": "SLV",
+      "estimate": 0.12237964,
+      "estimate_pp": 0.02600631,
+      "pct_change": 2.77942331
+    },
+    {
+      "dropped": "SUR",
+      "estimate": 0.13639028,
+      "estimate_pp": 0.02919087,
+      "pct_change": 14.54613127
+    },
+    {
+      "dropped": "TLS",
+      "estimate": 0.11932151,
+      "estimate_pp": 0.02531709,
+      "pct_change": 0.21108805
+    },
+    {
+      "dropped": "TTO",
+      "estimate": 0.12147103,
+      "estimate_pp": 0.02580131,
+      "pct_change": 2.01634165
+    },
+    {
+      "dropped": "VCT",
+      "estimate": 0.11881926,
+      "estimate_pp": 0.0252041,
+      "pct_change": -0.21072808
+    }
+  ],
+  "inference": {
+    "method": "territory cluster bootstrap: bootstrap SE, percentile CI, bootstrap p-value",
+    "n_boot_requested": 1000,
+    "ci_level": 0.95,
+    "cluster_unit": "ISO_TER1",
+    "n_clusters": 89
+  },
+  "baseline_loss_pp": 0.20022013,
+  "main_effect": {
+    "estimate_logodds": 0.11907017,
+    "se": 0.28251496,
+    "ci_low": -0.5548612,
+    "ci_high": 0.51225037,
+    "p_value": 0.8,
+    "estimate_pp": 0.02526054,
+    "ci_low_pp": -0.08516525,
+    "ci_high_pp": 0.13350881,
+    "n_boot_used": 1000,
+    "note": {}
+  },
+  "lead_test": {
+    "estimate_logodds": -0.33683084,
+    "se": 0.25492481,
+    "ci_low": -0.78663202,
+    "ci_high": 0.21582543,
+    "p_value": 0.22,
+    "estimate_pp": -0.05717512,
+    "ci_low_pp": -0.10894517,
+    "ci_high_pp": 0.0481104,
+    "n_boot_used": 1000,
+    "note": {},
+    "rationale": "Neighbours' FUTURE adoption, controlling for current. Loss cannot be displaced by a policy that has not yet happened, so a non-null lead means parallel trends fails."
+  },
+  "sensitivity_mangrove_screen": [
+    {
+      "mangrove_km_max": null,
+      "n_obs": 360,
+      "n_ter": 90,
+      "n_varying": 34,
+      "n_identifying": 27,
+      "estimate": 0.08962402,
+      "se": 0.28258455,
+      "ci_low": -0.62529668,
+      "ci_high": 0.46703473,
+      "p_value": 0.894,
+      "estimate_pp": 0.01873213,
+      "ci_low_pp": -0.09298199,
+      "ci_high_pp": 0.11880217
+    },
+    {
+      "mangrove_km_max": 1000,
+      "n_obs": 356,
+      "n_ter": 89,
+      "n_varying": 35,
+      "n_identifying": 28,
+      "estimate": 0.09008163,
+      "se": 0.28696741,
+      "ci_low": -0.61453815,
+      "ci_high": 0.49574942,
+      "p_value": 0.888,
+      "estimate_pp": 0.01883213,
+      "ci_low_pp": -0.09182329,
+      "ci_high_pp": 0.12806508
+    },
+    {
+      "mangrove_km_max": 500,
+      "n_obs": 356,
+      "n_ter": 89,
+      "n_varying": 30,
+      "n_identifying": 25,
+      "estimate": 0.11907017,
+      "se": 0.28251496,
+      "ci_low": -0.5548612,
+      "ci_high": 0.51225037,
+      "p_value": 0.8,
+      "estimate_pp": 0.02526054,
+      "ci_low_pp": -0.08516525,
+      "ci_high_pp": 0.13350881
+    },
+    {
+      "mangrove_km_max": 250,
+      "n_obs": 308,
+      "n_ter": 77,
+      "n_varying": 25,
+      "n_identifying": 22,
+      "estimate": -0.4217506,
+      "se": 0.29591506,
+      "ci_low": -0.88915969,
+      "ci_high": 0.21002952,
+      "p_value": 0.234,
+      "estimate_pp": -0.06880569,
+      "ci_low_pp": -0.1178323,
+      "ci_high_pp": 0.04667881
+    }
+  ],
+  "effect_interpretation": "LEAKAGE-CONSISTENT DIRECTION: unrestricted territories lose MORE mangrove when their neighbours become restricted.",
+  "verdict": "NO DETECTABLE LEAKAGE. The effect of neighbours' adoption on an unrestricted territory's loss is not distinguishable from zero (+0.025 pp, 95% CI -0.085 to +0.134, bootstrap p = 0.80). This does not prove leakage is absent — with 25 identifying territories the design can only rule out large effects.",
+  "implication_for_headline_att": "No evidence here that SUTVA is violated for the headline ATT estimates. That is reassuring but not conclusive: the test has limited power with 25 identifying territories, and it only examines displacement to immediate EEZ neighbours.",
+  "caveats": "(1) Parallel trends conditional on the fixed effects is an ASSUMPTION; the lead test probes it but cannot verify it. (2) Power is limited — 25 territories identify the coefficient — so a null rules out only large displacement effects. (3) Adjacency is EEZ-based. It captures displacement across a shared maritime or land boundary; it cannot capture displacement through trade to a distant country, which is a plausible route for timber and charcoal and would not appear here at all. (4) The binary `nbr_treated` treats one restricted neighbour the same as five; the panel CSV carries `nbr_share_treated` and `nbr_n_treated` for a dose-response extension. (5) TWFE with a staggered binary exposure can be biased under strongly heterogeneous effects. With this few switchers a Callaway-Sant'Anna style estimator is not feasible, so the fixed-effects estimate is reported as-is with this limitation stated. (6) THE POINT ESTIMATE IS FRAGILE: dropping a single territory moves the estimate by 0.98 bootstrap SEs. Quote the bootstrap interval, never the point estimate alone.",
+  "robustness_notes": "The mangrove-distance screen is reported across Inf/1000/500/250 km, each with its own territory bootstrap, rather than fixed silently. The lead test and leave-one-out are reported whatever they show."
+}

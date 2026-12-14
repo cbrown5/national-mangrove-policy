@@ -1,0 +1,839 @@
+---
+title: "Covariates in the PA analysis"
+subtitle: "Within-territory CEM (placement) + doubly-robust g-computation (loss) — definitions, levels and ranges"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    code-fold: true
+    embed-resources: true
+    theme: cosmo
+    fig-width: 8
+    fig-height: 5
+execute:
+  warning: false
+  message: false
+---
+
+```{r setup}
+#| include: false
+suppressPackageStartupMessages({
+    library(dplyr)
+    library(knitr)
+})
+
+dat_path <- "../../data/dat3.csv"
+
+## Every number in this document is recomputed from dat3.csv using the SAME
+## construction and filters as analysis.R, so the tables cannot drift from the
+## model spec. If analysis.R's covariate vectors or data-prep code change, change
+## them here too -- they are duplicated deliberately (this file must stand alone
+## as documentation) and the drift guard below checks they still agree with
+## analysis.R.
+
+epochs <- c(2001, 2006, 2011, 2016)
+
+place_covars <- c(
+    "log10_citydist",
+    "log10Area_1996_km2",
+    "Class.x",
+    "prior_loss_cat"
+)
+
+loss_covars <- c(
+    "log10_citydist",
+    "log10Area_1996_km2",
+    "Class.x",
+    "GDPPC_PPP_CI",
+    "Relative_extent",
+    "clumpy"
+)
+
+lag_covar <- "lag_loss_prop_poly"
+cem_bins <- 3L #bins for continuous covars
+cem_factor_covars <- c("Class.x", "prior_loss_cat")
+cem_continuous <- setdiff(place_covars, cem_factor_covars)
+
+## DRIFT GUARD. The spec values above and the data-prep code below are copied
+## from analysis.R. If someone edits analysis.R and not this file, the document
+## would silently describe the wrong model. Both files are parsed (comments and
+## formatting ignored) and compared BEFORE touching the data, so a failure names
+## the drifted object instead of surfacing later as an opaque error.
+##   * VALUES: place_covars, loss_covars, lag_covar, cem_bins,
+##     cem_factor_covars and epochs must evaluate identically.
+##   * CODE: the polygon lag (poly_loss), the prior-loss cutpoint (qs), the
+##     prior_loss_cat construction and the row filters must be the same
+##     expressions, so the factor's levels and cutpoint cannot diverge.
+lhs_of <- function(e) {
+    if (is.call(e) && identical(e[[1]], as.name("<-"))) {
+        deparse1(e[[2]])
+    } else {
+        NA_character_
+    }
+}
+find_assign <- function(exprs, lhs, pattern = NULL, where) {
+    hits <- Filter(
+        function(e) {
+            identical(lhs_of(e), lhs) &&
+                (is.null(pattern) || grepl(pattern, deparse1(e[[3]]), fixed = TRUE))
+        },
+        exprs
+    )
+    if (length(hits) != 1L) {
+        stop(
+            "drift guard: expected exactly one top-level `", lhs, " <- ...`",
+            if (!is.null(pattern)) paste0(" containing '", pattern, "'"),
+            " in ", where, ", found ", length(hits), call. = FALSE
+        )
+    }
+    hits[[1]]
+}
+script_exprs <- as.list(parse("analysis.R", keep.source = FALSE))
+qmd_src <- readLines("covariates.qmd", warn = FALSE)
+setup_open <- grep("^```\\{r setup\\}", qmd_src)[1]
+setup_close <- setup_open + grep("^```\\s*$", qmd_src[-(1:setup_open)])[1]
+qmd_exprs <- as.list(parse(
+    text = qmd_src[(setup_open + 1):(setup_close - 1)],
+    keep.source = FALSE
+))
+
+for (nm in c(
+    "place_covars", "loss_covars", "lag_covar",
+    "cem_bins", "cem_factor_covars", "epochs"
+)) {
+    in_script <- eval(find_assign(script_exprs, nm, where = "analysis.R")[[3]], baseenv())
+    if (!identical(in_script, get(nm))) {
+        stop(
+            "COVARIATE SPEC DRIFT in `", nm, "`.\n",
+            "  analysis.R:      ", paste(in_script, collapse = ", "), "\n",
+            "  covariates.qmd:  ", paste(get(nm), collapse = ", "), "\n",
+            "Update the setup chunk in covariates.qmd to match analysis.R.",
+            call. = FALSE
+        )
+    }
+}
+for (chk in list(
+    list(lhs = "poly_loss", pattern = NULL),
+    list(lhs = "qs", pattern = NULL),
+    list(lhs = "d$prior_loss_cat", pattern = "ifelse("),
+    list(lhs = "d", pattern = "filter(")
+)) {
+    a <- find_assign(script_exprs, chk$lhs, chk$pattern, "analysis.R")
+    b <- find_assign(qmd_exprs, chk$lhs, chk$pattern, "covariates.qmd setup chunk")
+    if (!identical(a, b)) {
+        stop(
+            "DATA-PREP DRIFT in `", chk$lhs, " <- ...`.\n",
+            "  analysis.R:\n    ", deparse1(a), "\n",
+            "  covariates.qmd:\n    ", deparse1(b), "\n",
+            "Copy analysis.R's construction into the setup chunk of covariates.qmd.",
+            call. = FALSE
+        )
+    }
+}
+
+## ---- rebuild the analysis sample exactly as analysis.R does ----------------
+d <- read.csv(dat_path, stringsAsFactors = FALSE)
+n_raw_file <- nrow(d)
+
+d$loss_prop <- d$npixels_loss / (d$npixels_loss + d$npixels_stable)
+
+## Polygon-scale loss proportion, pooling pixels across the polygon's grid cells
+## (one ratio of sums, NOT a mean of per-cell ratios), then lagged one epoch.
+poly_loss <- d %>%
+    group_by(Type_MRG_PA, year) %>%
+    summarise(
+        poly_loss_px = sum(npixels_loss),
+        poly_stable_px = sum(npixels_stable),
+        .groups = "drop"
+    ) %>%
+    mutate(
+        poly_loss_prop = ifelse(
+            (poly_loss_px + poly_stable_px) > 0,
+            poly_loss_px / (poly_loss_px + poly_stable_px),
+            NA_real_
+        )
+    ) %>%
+    arrange(Type_MRG_PA, year) %>%
+    group_by(Type_MRG_PA) %>%
+    mutate(lag_loss_prop_poly = lag(poly_loss_prop)) %>%
+    ungroup() %>%
+    select(Type_MRG_PA, year, lag_loss_prop_poly)
+
+d <- left_join(d, poly_loss, by = c("Type_MRG_PA", "year"))
+
+## Prior-loss factor, copied verbatim from analysis.R: "none" for zero prior
+## loss; positive values split at their median into "low" and "high". The
+## median is taken over ALL positive lag values in dat3 (before the analysis
+## filters), exactly as analysis.R does.
+qs <- median(d$lag_loss_prop_poly[d$lag_loss_prop_poly > 0], na.rm = TRUE)
+
+d$prior_loss_cat <- ifelse(
+    d$lag_loss_prop_poly > 0,
+    if_else(
+        d$lag_loss_prop_poly <= qs,
+        "low",
+        "high"
+    ),
+    "none"
+)
+
+d <- d %>%
+    filter(
+        year %in% epochs,
+        (npixels_loss + npixels_stable) > 0,
+        !is.na(lag_loss_prop_poly)
+    ) %>%
+    filter(if_all(
+        all_of(c(
+            place_covars,
+            loss_covars,
+            "cutting_restrict2",
+            "cutting_medium_high"
+        )),
+        ~ !is.na(.)
+    ))
+
+d$Class.x <- factor(d$Class.x)
+d$ISO_TER1 <- factor(d$ISO_TER1)
+
+## The factor analysis.R matches on must have exactly these three levels.
+prior_loss_levels <- c("none", "low", "high")
+if (!setequal(unique(d$prior_loss_cat), prior_loss_levels)) {
+    stop(
+        "prior_loss_cat levels are {", paste(sort(unique(d$prior_loss_cat)), collapse = ", "),
+        "}, expected {", paste(prior_loss_levels, collapse = ", "), "}.",
+        call. = FALSE
+    )
+}
+d$prior_loss_cat <- factor(d$prior_loss_cat, levels = prior_loss_levels)
+
+fmt <- function(x, digits = 3) formatC(x, format = "g", digits = digits)
+```
+
+## What this document is
+
+`analysis.R` in this directory estimates the effect of protected-area status
+(`PA`) on mangrove loss using a two-stage design: **within-territory coarsened
+exact matching** to handle *where protected areas were sited*, followed by
+**doubly-robust g-computation** to model *how much mangrove is lost given
+siting*. The two stages use different covariate sets because they answer
+different questions.
+
+This file documents those covariates: what each one is, which stage it enters,
+what form it takes in that stage, and its observed levels or range in the
+analysis sample. Every table is recomputed from `data/dat3.csv` when this
+document renders, using the same construction and filters as `analysis.R`.
+
+The three covariate vectors that drive everything — `place_covars`,
+`loss_covars` and `lag_covar` — are declared in one block near the top of
+`analysis.R` (the "COVARIATE SPECIFICATION" section). The setup chunk here
+parses `analysis.R` and asserts that those vectors, the number of CEM bins
+(`cem_bins`), and the code that builds the polygon lag, the prior-loss factor
+and the row filters all match what this document uses, so the two cannot drift
+apart unnoticed.
+
+## The analysis sample
+
+```{r sample}
+#| echo: false
+samp <- data.frame(
+    Quantity = c(
+        "Rows in dat3.csv",
+        "Rows in analysis sample (grid x epoch)",
+        "Unique grid cells (Type_MRG_PA_Grid)",
+        "Typology polygons (Type_MRG_PA)",
+        "Territories (ISO_TER1)",
+        "Epochs analysed",
+        "Protected rows (PA = 1)",
+        "Unprotected rows (PA = 0)"
+    ),
+    Value = c(
+        format(n_raw_file, big.mark = ","),
+        format(nrow(d), big.mark = ","),
+        format(length(unique(d$Type_MRG_PA_Grid)), big.mark = ","),
+        format(length(unique(d$Type_MRG_PA)), big.mark = ","),
+        format(nlevels(d$ISO_TER1), big.mark = ","),
+        paste(epochs, collapse = ", "),
+        format(sum(d$PA == 1), big.mark = ","),
+        format(sum(d$PA == 0), big.mark = ",")
+    )
+)
+kable(samp, caption = "Analysis sample after filtering.")
+```
+
+Rows are dropped for three reasons, in this order: the epoch is 1996 (no prior
+epoch exists, so the lag is undefined); the outcome denominator
+`npixels_loss + npixels_stable` is zero (no mangrove, so no loss proportion);
+or a covariate is missing. In this dataset the third filter removes nothing —
+all covariates listed below are complete on the rows that survive the first two
+— so the reduction from `r format(n_raw_file, big.mark=",")` to
+`r format(nrow(d), big.mark=",")` rows is almost entirely the dropped 1996
+epoch plus cells with no mangrove pixels. The panel is balanced: all four
+epochs contribute `r format(nrow(d)/length(epochs), big.mark=",")` rows.
+
+The unit of analysis is the **grid cell x epoch** (`Type_MRG_PA_Grid`, a 5x5 km
+grid x geomorphic typology x PA cell). Grid cells nest inside typology polygons
+(`Type_MRG_PA`), which nest inside territories (`ISO_TER1`). `PA` is
+time-constant within a grid cell.
+
+## Stage 1 — placement covariates (CEM)
+
+These model **where protected areas were sited**. They enter the matching
+formula
+
+```
+PA ~ cluster_id + log10_citydist + log10Area_1996_km2 + Class.x + prior_loss_cat
+```
+
+fitted with `MatchIt::matchit(method = "cem", estimand = "ATT")`, separately for
+each epoch. CEM exact-matches factors and bins continuous variables, so a
+protected cell is only ever compared to unprotected cells in the *same*
+territory, *same* geomorphic class and *same* prior-loss category, with city
+distance and area in the same bin.
+
+`cluster_id` is not a covariate in the substantive sense — it is the territory
+identifier (`ISO_TER1`), passed as a factor so CEM exact-matches on it. That is
+what makes the design *within-territory*: it absorbs every time-constant
+territory-level confounder, including the policy environment itself. In the
+point-estimate fit `cluster_id == ISO_TER1`; inside a bootstrap replicate a
+territory drawn twice carries two distinct ids so that the two copies cannot
+match to each other.
+
+```{r place-table}
+#| echo: false
+place_tab <- data.frame(
+    Covariate = c(
+        "cluster_id (= ISO_TER1)",
+        "Class.x",
+        "prior_loss_cat",
+        "log10_citydist",
+        "log10Area_1996_km2"
+    ),
+    Meaning = c(
+        "Territory identifier",
+        "Geomorphic typology of the mangrove unit",
+        "Prior-epoch loss of the polygon, categorised",
+        "log10 distance to nearest city, km",
+        "log10 mangrove area in 1996, km2"
+    ),
+    Scale = c(
+        "Territory",
+        "Grid cell (time-constant)",
+        "Polygon x epoch (time-varying)",
+        "Grid cell (time-constant)",
+        "Grid cell (time-constant)"
+    ),
+    `Form in CEM` = c(
+        "Exact match (factor)",
+        "Exact match (factor)",
+        paste0("Exact match (factor, ", nlevels(d$prior_loss_cat), " levels)"),
+        paste0("Coarsened, ", cem_bins, " equal-width bins"),
+        paste0("Coarsened, ", cem_bins, " equal-width bins")
+    ),
+    check.names = FALSE
+)
+kable(place_tab, caption = "Placement covariates and the form each takes in the matching stage.")
+```
+
+`Worldbank_region` is a genuine placement covariate but is **not** included: it
+is territory-level and therefore already absorbed by exact-matching within
+`ISO_TER1`, which is the stronger adjustment. Adding it would be redundant.
+
+### Continuous placement covariates: ranges and bin edges
+
+MatchIt's `cutpoints = cem_bins` (here `r cem_bins`) means `r cem_bins`
+**equal-width** bins spanning the observed range, not quantiles. The edges below are what that produces on the full
+analysis sample. Because both variables are heavily skewed even after the log
+transform, the equal-width bins are very unevenly populated — the table reports
+how many rows fall in each.
+
+```{r place-cont}
+#| echo: false
+cont_summary <- function(v) {
+    x <- d[[v]]
+    data.frame(
+        Covariate = v,
+        Min = fmt(min(x)),
+        `5%` = fmt(quantile(x, 0.05)),
+        `25%` = fmt(quantile(x, 0.25)),
+        Median = fmt(median(x)),
+        Mean = fmt(mean(x)),
+        `75%` = fmt(quantile(x, 0.75)),
+        `95%` = fmt(quantile(x, 0.95)),
+        Max = fmt(max(x)),
+        SD = fmt(sd(x)),
+        check.names = FALSE
+    )
+}
+kable(
+    do.call(rbind, lapply(cem_continuous, cont_summary)),
+    row.names = FALSE,
+    caption = "Distribution of the continuous placement covariates in the analysis sample."
+)
+
+bin_tab <- do.call(
+    rbind,
+    lapply(cem_continuous, function(v) {
+        x <- d[[v]]
+        br <- seq(min(x), max(x), length.out = cem_bins + 1L)
+        cnt <- table(cut(x, breaks = br, include.lowest = TRUE))
+        data.frame(
+            Covariate = v,
+            Bin = seq_len(cem_bins),
+            `Bin range` = names(cnt),
+            Rows = as.integer(cnt),
+            `% of sample` = fmt(100 * as.integer(cnt) / length(x), 3),
+            check.names = FALSE
+        )
+    })
+)
+kable(bin_tab, row.names = FALSE, caption = "Equal-width CEM bin edges and occupancy.")
+```
+
+On the natural scale:
+
+- **`log10_citydist`** spans `r fmt(10^min(d$log10_citydist))` to
+  `r format(round(10^max(d$log10_citydist)), big.mark=",")` km from the nearest
+  city, median `r fmt(10^median(d$log10_citydist))` km. The floor at
+  `r fmt(min(d$log10_citydist))` is
+  `r format(sum(d$log10_citydist == min(d$log10_citydist)), big.mark=",")` rows
+  where the raw distance is zero (the cell contains a city) and has been
+  floored before the log rather than dropped.
+- **`log10Area_1996_km2`** spans `r fmt(10^min(d$log10Area_1996_km2), 4)` to
+  `r fmt(10^max(d$log10Area_1996_km2), 4)` km2 of mangrove in 1996, median
+  `r fmt(10^median(d$log10Area_1996_km2), 3)` km2. The very small values are
+  cells with a sliver of mangrove; the log transform is what makes them usable
+  as a matching variable at all.
+
+### `Class.x` — geomorphic typology
+
+Exact-matched. `r nlevels(d$Class.x)` levels, all well populated in both treatment arms.
+
+```{r class-tab}
+#| echo: false
+ct <- as.data.frame.matrix(table(d$Class.x, d$PA))
+names(ct) <- c("PA = 0", "PA = 1")
+ct$Class.x <- rownames(ct)
+ct$Total <- ct$`PA = 0` + ct$`PA = 1`
+ct$`% protected` <- fmt(100 * ct$`PA = 1` / ct$Total, 3)
+kable(
+    ct[, c("Class.x", "PA = 0", "PA = 1", "Total", "% protected")],
+    row.names = FALSE,
+    caption = "Class.x levels by treatment arm."
+)
+```
+
+### `prior_loss_cat` — prior-epoch loss, categorised
+
+This is the matching form of the lagged loss variable. Protected areas are
+plausibly sited where loss was *already* happening, or already wasn't, and
+within-territory matching alone does not remove that confound. Matching on
+prior loss does.
+
+```{r lag-scale-compare}
+#| include: false
+## Recompute the GRID-scale lag purely for this comparison, so the contrast
+## between the two scales is measured here rather than quoted from a comment.
+grid_lag <- read.csv(dat_path, stringsAsFactors = FALSE) %>%
+    mutate(lp = npixels_loss / (npixels_loss + npixels_stable)) %>%
+    arrange(Type_MRG_PA_Grid, year) %>%
+    group_by(Type_MRG_PA_Grid) %>%
+    mutate(lag_grid = lag(lp)) %>%
+    ungroup() %>%
+    filter(
+        year %in% epochs,
+        (npixels_loss + npixels_stable) > 0,
+        !is.na(lag_grid)
+    )
+pct_zero_grid <- 100 * mean(grid_lag$lag_grid == 0)
+pct_zero_poly <- 100 * mean(d$lag_loss_prop_poly == 0)
+```
+
+**Why the polygon scale.** The lag is computed at the typology polygon
+(`Type_MRG_PA`), not at the grid cell. Measured at the grid cell, prior loss is
+`r fmt(pct_zero_grid, 4)`% exact zeros — mostly sampling noise about a
+polygon-level rate rather than a real cell-level distinction, which leaves
+almost nothing for the matching to use. Measured at the polygon it is
+`r fmt(pct_zero_poly, 4)`% zeros with a usable spread, because aggregating
+pixels within the polygon averages away the per-cell noise while keeping the
+signal. It is also the scale at which a lagged effect is interpretable: prior
+loss is a property of the mangrove unit, not of an arbitrary grid square inside
+it. The polygon proportion is built
+by **pooling pixels** across the polygon's grid cells and taking one ratio —
+`sum(loss) / sum(loss + stable)` — not by averaging per-cell ratios, so each
+cell is weighted by how much mangrove it actually contains. The lag is then
+taken over the polygon's own year series and joined back onto the grid rows, so
+every grid row in a polygon x year carries the same lag value.
+
+**Why a three-level factor rather than CEM cutpoints.** The polygon lag is still
+heavily right-skewed, so CEM's equal-width coarsening is useless on it —
+equal-width bins put essentially all rows in one bin. The variable is therefore
+pre-binned into a factor and exact-matched: level `none` is an exact zero, and
+`low`/`high` split **the positive values only** at their median.
+
+```{r prior-loss}
+#| echo: false
+cuts_tab <- data.frame(
+    Level = prior_loss_levels,
+    Definition = c(
+        "lag = 0 exactly",
+        sprintf("0 < lag <= %s", fmt(qs, 4)),
+        sprintf("lag > %s", fmt(qs, 4))
+    ),
+    `As % loss` = c(
+        "0",
+        sprintf("0 to %s%%", fmt(100 * qs, 3)),
+        sprintf("> %s%%", fmt(100 * qs, 3))
+    ),
+    check.names = FALSE
+)
+plc <- as.data.frame.matrix(table(d$prior_loss_cat, d$PA))
+names(plc) <- c("PA = 0", "PA = 1")
+cuts_tab$`PA = 0` <- plc$`PA = 0`
+cuts_tab$`PA = 1` <- plc$`PA = 1`
+cuts_tab$Total <- plc$`PA = 0` + plc$`PA = 1`
+cuts_tab$`% protected` <- fmt(100 * plc$`PA = 1` / cuts_tab$Total, 3)
+kable(cuts_tab, row.names = FALSE, caption = "prior_loss_cat: cutpoint (median of positive lag values) and occupancy by arm in the analysis sample.")
+```
+
+The median cutpoint is computed, as in `analysis.R`, over **every positive lag
+value in `dat3.csv`** before the analysis filters are applied (1996 contributes
+nothing because its lag is undefined). Because it is a median of all positive
+values rather than of analysis rows only, `low` and `high` need not be exactly
+equal-sized in the analysis sample. The gradient in the `% protected` column is the confound this covariate exists to
+remove: polygons with more prior loss are markedly less likely to be protected,
+so an unadjusted comparison would attribute that difference to protection.
+
+Because the lag is time-varying, the mix of levels shifts across epochs:
+
+```{r prior-loss-epoch}
+#| echo: false
+pe <- d %>%
+    group_by(year, prior_loss_cat) %>%
+    summarise(n = n(), .groups = "drop") %>%
+    tidyr::pivot_wider(names_from = prior_loss_cat, values_from = n)
+zero_pct <- d %>%
+    group_by(year) %>%
+    summarise(`% lag exactly zero` = fmt(100 * mean(lag_loss_prop_poly == 0), 3), .groups = "drop")
+kable(left_join(pe, zero_pct, by = "year"), caption = "prior_loss_cat composition by epoch.")
+```
+
+### What the matching costs, and how well it works
+
+Exact-matching on territory x `Class.x` x `prior_loss_cat` while binning two
+continuous covariates is a demanding design: cells with no counterpart in the
+same stratum are discarded. The realised matched samples, and the balance
+improvement, are reported per epoch by `analysis.R`. From the most recent
+logged run (parsed from `log-v1.txt`, which `analysis.R` writes; if no log is
+present this table is omitted rather than guessed):
+
+```{r match-results}
+#| echo: false
+log_path <- "log-v1.txt"
+mt <- NULL
+mt_n <- list()
+if (file.exists(log_path)) {
+    ll <- readLines(log_path, warn = FALSE)
+    hits <- grep("matched treated .* balance max\\|SMD\\|", ll)
+    if (length(hits)) {
+        mt <- do.call(
+            rbind,
+            lapply(hits, function(i) {
+                ## The epoch is on the preceding "  <year>: PA ATT = ..." line.
+                yr <- sub("^\\s*(\\d{4}):.*$", "\\1", ll[i - 1])
+                m <- regmatches(
+                    ll[i],
+                    regexec(
+                        paste0(
+                            "matched treated (\\d+)/(\\d+), control (\\d+)/(\\d+), ",
+                            "(\\d+) territories \\| balance max\\|SMD\\| ",
+                            "([0-9.]+) -> ([0-9.]+)"
+                        ),
+                        ll[i]
+                    )
+                )[[1]]
+                if (length(m) != 8) {
+                    return(NULL)
+                }
+                n <- as.numeric(m[-1])
+                mt_n[[yr]] <<- n
+                data.frame(
+                    Epoch = yr,
+                    `Treated matched` = sprintf(
+                        "%s / %s (%.0f%%)",
+                        format(n[1], big.mark = ","),
+                        format(n[2], big.mark = ","),
+                        100 * n[1] / n[2]
+                    ),
+                    `Control matched` = sprintf(
+                        "%s / %s (%.0f%%)",
+                        format(n[3], big.mark = ","),
+                        format(n[4], big.mark = ","),
+                        100 * n[3] / n[4]
+                    ),
+                    Territories = n[5],
+                    `max |SMD| before` = m[7],
+                    `max |SMD| after` = m[8],
+                    check.names = FALSE
+                )
+            })
+        )
+    }
+}
+if (is.null(mt)) {
+    cat("No run log found - re-run analysis.R to populate this table.\n")
+} else {
+    kable(
+        mt,
+        row.names = FALSE,
+        caption = sprintf(
+            "Realised matched samples and balance, from %s.",
+            basename(log_path)
+        )
+    )
+}
+```
+
+```{r match-retention}
+#| include: false
+have_log <- length(mt_n) > 0
+if (have_log) {
+    mt_mat <- do.call(rbind, mt_n)
+    pct_treated_kept <- 100 * sum(mt_mat[, 1]) / sum(mt_mat[, 2])
+    n_ter_dropped <- nlevels(d$ISO_TER1) - max(mt_mat[, 5])
+}
+```
+
+`r if (have_log) sprintf("Across the four epochs %.0f%% of treated cells retain a match, and %d of the %d territories drop out entirely because they contain only one treatment arm.", pct_treated_kept, n_ter_dropped, nlevels(d$ISO_TER1)) else "Re-run analysis.R to report match retention."`
+The exact-matched
+factors (`Class.x`, `prior_loss_cat`, territory) balance to numerical zero by
+construction; the residual imbalance is entirely in the two coarsened
+continuous covariates, where within-bin differences survive. Balance is written
+to `balance_table-v1.csv` per epoch per covariate.
+
+## Stage 2 — loss covariates (g-computation outcome model)
+
+These model **how much mangrove is lost given siting**. The outcome model is a
+weighted quasibinomial GLM on the matched sample, using the CEM weights:
+
+```
+cbind(npixels_loss, npixels_stable) ~ PA * <moderator>
+    + log10_citydist + log10Area_1996_km2 + Class.x
+    + GDPPC_PPP_CI + Relative_extent + clumpy
+    + lag_loss_prop_poly
+```
+
+The binomial denominator is raw pixel counts, so exposure is carried by the
+model rather than thrown away. The moderator is `cutting_restrict2` for the
+headline interaction and `cutting_medium_high` for the secondary one. Effects
+are obtained by g-computation (`marginaleffects::avg_comparisons` over `PA`)
+and reported in percentage points of loss proportion, with a secondary
+log-ratio scale.
+
+```{r loss-table}
+#| echo: false
+loss_tab <- data.frame(
+    Covariate = c(
+        "log10_citydist",
+        "log10Area_1996_km2",
+        "Class.x",
+        "GDPPC_PPP_CI",
+        "Relative_extent",
+        "clumpy",
+        "lag_loss_prop_poly"
+    ),
+    Meaning = c(
+        "log10 distance to nearest city, km",
+        "log10 mangrove area in 1996, km2",
+        "Geomorphic typology",
+        "GDP per capita, PPP",
+        "Mangrove extent relative to territory",
+        "Landscape clumpiness / aggregation index",
+        "Prior-epoch polygon loss proportion (continuous)"
+    ),
+    Scale = c(
+        "Grid cell",
+        "Grid cell",
+        "Grid cell",
+        "Territory (time-constant)",
+        "Territory (time-constant)",
+        "Grid cell",
+        "Polygon x epoch"
+    ),
+    Form = c(
+        "Continuous, linear",
+        "Continuous, linear",
+        paste0("Factor, ", nlevels(d$Class.x), " levels"),
+        "Continuous, linear",
+        "Continuous, linear",
+        "Continuous, linear",
+        "Continuous, linear"
+    )
+)
+kable(loss_tab, caption = "Loss covariates and the form each takes in the outcome model.")
+```
+
+### Ranges
+
+```{r loss-ranges}
+#| echo: false
+loss_cont <- c(
+    "log10_citydist",
+    "log10Area_1996_km2",
+    "GDPPC_PPP_CI",
+    "Relative_extent",
+    "clumpy",
+    lag_covar
+)
+kable(
+    do.call(rbind, lapply(loss_cont, cont_summary)),
+    row.names = FALSE,
+    caption = "Distribution of the continuous outcome-model covariates in the analysis sample."
+)
+```
+
+Notes on the less obvious ones:
+
+- **`GDPPC_PPP_CI`** is territory-level and constant within a territory across
+  all epochs — `r nlevels(factor(d$GDPPC_PPP_CI))` distinct values across
+  `r nlevels(d$ISO_TER1)` territories. It ranges from
+  `r format(round(min(d$GDPPC_PPP_CI)), big.mark=",")` to
+  `r format(round(max(d$GDPPC_PPP_CI)), big.mark=",")`, median
+  `r format(round(median(d$GDPPC_PPP_CI)), big.mark=",")`, and is entered on the
+  raw (unlogged) scale. It does no work inside a matched stratum — CEM already
+  exact-matches on territory, so it is constant there — but it is retained
+  because the outcome model is fitted on the pooled matched sample where it
+  varies across strata.
+- **`Relative_extent`** is likewise territory-level and constant within
+  territory (`r nlevels(factor(d$Relative_extent))` distinct values). Range
+  `r fmt(min(d$Relative_extent))` to `r fmt(max(d$Relative_extent))`. The single
+  negative value is
+  `r format(sum(d$Relative_extent < 0), big.mark=",")` rows in one territory.
+- **`clumpy`** is a landscape aggregation index bounded on `[-1, 1]`, where 1 is
+  maximally clumped. In this sample it is strongly concentrated near the top of
+  its range (median `r fmt(median(d$clumpy))`, 5th percentile
+  `r fmt(quantile(d$clumpy, 0.05))`), with `r sum(d$clumpy == -1)` rows at the
+  `-1` floor. Note that `clumpy` is a **loss** covariate here, not a placement
+  covariate, so it has no CEM cutpoint. The cutpoint list is derived from
+  `place_covars` programmatically, because MatchIt silently ignores a cutpoint
+  for a variable that is not in the matching formula.
+- **`lag_loss_prop_poly`** is the same polygon-scale lagged loss described
+  above, entered here in its **continuous** form rather than binned. Skew is not
+  a problem for a GLM term the way it is for equal-width coarsening. It ranges
+  from 0 to `r fmt(max(d$lag_loss_prop_poly))`, with
+  `r fmt(100*mean(d$lag_loss_prop_poly == 0), 3)`% of rows at exactly zero.
+
+## Moderators
+
+These are not confounders to be adjusted away — they are the effect modifiers
+the analysis is built to estimate. Both are territory-level binaries entered as
+`PA * moderator` interactions.
+
+```{r moderators}
+#| echo: false
+mod_tab <- do.call(
+    rbind,
+    lapply(c("cutting_restrict2", "cutting_medium_high"), function(v) {
+        tb <- table(d[[v]])
+        ter <- d %>%
+            group_by(ISO_TER1) %>%
+            summarise(ever = any(.data[[v]] == 1), .groups = "drop")
+        data.frame(
+            Moderator = v,
+            Role = ifelse(
+                v == "cutting_restrict2",
+                "Headline interaction",
+                "Secondary interaction"
+            ),
+            `Rows = 0` = format(as.integer(tb["0"]), big.mark = ","),
+            `Rows = 1` = format(as.integer(tb["1"]), big.mark = ","),
+            `Territories ever = 1` = sprintf("%d / %d", sum(ter$ever), nrow(ter)),
+            check.names = FALSE
+        )
+    })
+)
+kable(mod_tab, row.names = FALSE, caption = "Interaction moderators.")
+```
+
+Both are constant within a territory-year but **time-varying**: 
+`r {k <- d %>% group_by(ISO_TER1) %>% summarise(n=n_distinct(cutting_restrict2), .groups="drop"); sum(k$n > 1)}`
+territories change `cutting_restrict2` status over the four epochs, and
+`r {k <- d %>% group_by(ISO_TER1) %>% summarise(n=n_distinct(cutting_medium_high), .groups="drop"); sum(k$n > 1)}`
+change `cutting_medium_high`. This matters for reading the pooled interaction:
+it is identified partly from cross-territory contrasts and partly from
+territories that gained or lost restrictions during the study period.
+
+## Covariates used in both stages
+
+Three covariates — `log10_citydist`, `log10Area_1996_km2` and `Class.x` —
+appear in *both* `place_covars` and `loss_covars`, and prior loss appears in
+both stages (categorical in the matching, continuous in the outcome model).
+
+```{r double-use}
+#| echo: false
+du <- data.frame(
+    Covariate = c(
+        "log10_citydist",
+        "log10Area_1996_km2",
+        "Class.x",
+        "prior loss"
+    ),
+    `In placement stage` = c(
+        paste0("Yes (", cem_bins, " bins)"),
+        paste0("Yes (", cem_bins, " bins)"),
+        "Yes (exact)",
+        "Yes (prior_loss_cat, exact)"
+    ),
+    `In outcome stage` = c(
+        "Yes (linear)",
+        "Yes (linear)",
+        "Yes (factor)",
+        "Yes (lag_loss_prop_poly, linear)"
+    ),
+    check.names = FALSE
+)
+kable(du, row.names = FALSE, caption = "Deliberate double-use across the two stages.")
+```
+
+Using these covariates in both stages is deliberate (see `SPEC-AIM2.md` §5). These variables genuinely drive both PA siting and loss, and using
+them in both stages is the standard doubly-robust posture: it costs efficiency,
+not consistency. It is retained for comparability with previously reported
+results, and is flagged in a comment block in `analysis.R` so it is not
+"fixed" without discussion.
+
+## Covariates deliberately excluded
+
+```{r excluded}
+#| echo: false
+ex <- data.frame(
+    Covariate = c(
+        "Worldbank_region",
+        "Government_type2",
+        "ter_lag_loss_prop",
+        "WGI_after_corrected, coordination, national_policy",
+        "PA"
+    ),
+    Reason = c(
+        "Territory-level; already absorbed by exact-matching within ISO_TER1, which is stronger.",
+        "Territory-level and time-constant; absorbed by within-territory matching. Coerced to a factor in the script but not entered in either stage.",
+        "Territory-level lagged loss. CEM exact-matches on territory, so it is constant inside every matched stratum and cannot change which cells match. The polygon-scale lag is used instead, because polygons do vary within a territory.",
+        "Not part of this workflow's specification; the policy variables of interest enter as moderators, not confounders.",
+        "This is the treatment, not a covariate."
+    )
+)
+kable(ex, row.names = FALSE, caption = "Variables present in dat3.csv but not used as covariates, and why.")
+```
+
+## Where to change the specification
+
+All three covariate vectors are declared in a single block in `analysis.R`
+under the heading `COVARIATE SPECIFICATION`. Everything downstream — the CEM
+formula, the coarsening cutpoints, the outcome model formula, the balance table
+and the logged prose — is derived from them, so a change there propagates
+without editing anything else. In particular `cem_cutpoints` is built
+programmatically from `place_covars` minus the exact-matched factors, which is
+what prevents a cutpoint being specified for a variable that is not in the
+matching formula.
+
+If you change that block, update the mirrored vectors in this document's setup
+chunk as well; the assertion there will fail the render if you don't.
